@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Бюджет Pro" />
   <meta name="theme-color" content="#0b111e" />
-  <link id="pwa-manifest-link" rel="manifest" />
+  <link id="pwa-manifest-link" rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%2310b981'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='88' fill='white'%3E%E2%82%BF%3C/text%3E%3C/svg%3E" />
   <title>Умный бюджет и контроль расходов — Pro</title>
 
@@ -68,6 +68,13 @@
       filter: blur(6px);
       user-select: none;
       transition: filter 0.15s ease;
+    }
+    .calc-dragging {
+      opacity: 0.45;
+      transform: scale(0.99);
+    }
+    .calc-drag-over {
+      border-top: 2px solid #10b981 !important;
     }
     @media print {
       header, #btn-floating-quick-add, #toast-banner { display: none !important; }
@@ -1216,11 +1223,11 @@
 
   <!-- Модальное окно: Индивидуальный Калькулятор ЗП периода -->
   <div id="modal-calculator" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4 overflow-y-auto">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl fade-in my-auto">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-xl w-full p-5 sm:p-6 shadow-2xl fade-in my-auto">
       <div class="flex items-center justify-between mb-4">
         <div>
           <h3 class="text-base sm:text-lg font-bold">Калькулятор ЗП: <span id="calc-period-name-badge" class="text-emerald-500">Период</span></h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Индивидуальные настройки начислений для выбранного периода</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Оклад, премия «грязными», доплаты и перетаскивание строк (Drag &amp; Drop)</p>
         </div>
         <button id="btn-close-calc" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -1228,25 +1235,25 @@
       </div>
 
       <div class="space-y-3 text-xs sm:text-sm">
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-medium text-slate-500 mb-1">Оклад (Gross)</label>
             <input id="calc-base-gross" type="number" step="0.01" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 font-bold" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-500 mb-1">Надбавка «Лок» (%)</label>
-            <input id="calc-lok-pct" type="number" step="0.1" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 font-bold" />
+            <label class="block text-xs font-medium text-slate-500 mb-1">Премия (грязными, +)</label>
+            <input id="calc-bonus-gross" type="number" step="0.01" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 font-bold" />
           </div>
         </div>
 
-        <div class="grid grid-cols-3 gap-2">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <div>
-            <label class="block text-xs font-medium text-slate-500 mb-1">Премия (%)</label>
-            <input id="calc-bonus-pct" type="number" step="0.1" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 font-bold" />
+            <label class="block text-xs font-medium text-slate-500 mb-1">Доплата 1 (+)</label>
+            <input id="calc-extra-1" type="number" step="0.01" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 font-bold" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-500 mb-1">Коэф. (1.0)</label>
-            <input id="calc-coef" type="number" step="0.05" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 font-bold" />
+            <label class="block text-xs font-medium text-slate-500 mb-1">Доплата 2 (+)</label>
+            <input id="calc-extra-2" type="number" step="0.01" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 font-bold" />
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-500 mb-1">Налог + ФСЗН (%)</label>
@@ -1254,15 +1261,15 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-medium text-slate-500 mb-1">Фикс. доплата (+)</label>
-            <input id="calc-extra-fixed" type="number" step="0.01" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 font-bold" />
+        <!-- Динамические строки начислений/удержаний с Drag & Drop -->
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-850/70 border border-slate-200 dark:border-slate-800 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-600 dark:text-slate-300">Доп. строки (перетаскивайте за ⋮⋮)</span>
+            <button id="btn-calc-add-row" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-500/15 text-indigo-400 hover:bg-indigo-500/25 transition">
+              + Добавить строку
+            </button>
           </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-500 mb-1">Удержания (-)</label>
-            <input id="calc-deductions" type="number" step="0.01" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 font-bold" />
-          </div>
+          <div id="calc-custom-rows" class="space-y-1.5 max-h-44 overflow-y-auto custom-scrollbar"></div>
         </div>
 
         <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between">
@@ -1559,12 +1566,11 @@
 
     const DEFAULT_SALARY_CONFIG = {
       baseGross: 0,
-      lokPct: 0,
-      bonusPct: 0,
-      coef: 1.0,
+      bonusGross: 0,
+      extra1: 0,
+      extra2: 0,
       taxPct: 14,
-      extraFixed: 0,
-      deductions: 0
+      customRows: []
     };
 
     function createDefaultMonths() {
@@ -1831,6 +1837,27 @@
     function getMonthSalaryConfig(month) {
       if (!month.salaryConfig) {
         month.salaryConfig = JSON.parse(JSON.stringify(DEFAULT_SALARY_CONFIG));
+      }
+      // Обратная совместимость со старыми данными
+      if (month.salaryConfig.bonusGross === undefined) {
+        month.salaryConfig.bonusGross = 0;
+      }
+      if (month.salaryConfig.extra1 === undefined) {
+        month.salaryConfig.extra1 = Number(month.salaryConfig.extraFixed || 0);
+      }
+      if (month.salaryConfig.extra2 === undefined) {
+        month.salaryConfig.extra2 = 0;
+      }
+      if (!Array.isArray(month.salaryConfig.customRows)) {
+        month.salaryConfig.customRows = [];
+        if (Number(month.salaryConfig.deductions || 0) > 0) {
+          month.salaryConfig.customRows.push({
+            id: 'crow_init_ded',
+            label: 'Удержания',
+            amount: Number(month.salaryConfig.deductions || 0),
+            kind: 'deduction'
+          });
+        }
       }
       return month.salaryConfig;
     }
@@ -5068,17 +5095,94 @@
 
     // === КАЛЬКУЛЯТОР ЗП ===
     const modalCalc = document.getElementById('modal-calculator');
+    let calcDraftRows = [];
+    let draggedCalcRowIdx = null;
+
+    function renderCalcCustomRows() {
+      const container = document.getElementById('calc-custom-rows');
+      if (!container) return;
+      container.innerHTML = '';
+
+      if (calcDraftRows.length === 0) {
+        container.innerHTML = '<div class="text-[11px] text-slate-400 text-center py-2">Нажмите «+ Добавить строку» для доплат или удержаний</div>';
+        return;
+      }
+
+      calcDraftRows.forEach((row, idx) => {
+        const isDed = row.kind === 'deduction';
+        const div = document.createElement('div');
+        div.draggable = true;
+        div.dataset.calcRowIdx = String(idx);
+        div.className = 'flex items-center gap-1.5 p-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs transition';
+        div.innerHTML = `
+          <span data-drag-handle="${idx}" title="Перетащить строку" class="px-1 cursor-grab active:cursor-grabbing text-slate-400 hover:text-emerald-500 select-none font-bold">⋮⋮</span>
+          <input type="text" data-crow-label="${idx}" value="${row.label || ''}" placeholder="Название" class="flex-1 min-w-0 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 focus:outline-none" />
+          <button type="button" data-crow-kind="${idx}" class="px-2 py-1 rounded-lg text-[10px] font-bold shrink-0 ${isDed ? 'bg-rose-500/15 text-rose-500' : 'bg-emerald-500/15 text-emerald-500'}">
+            ${isDed ? '− Удерж.' : '+ Доп.'}
+          </button>
+          <input type="number" step="0.01" data-crow-amt="${idx}" value="${Number(row.amount || 0)}" class="w-20 text-right px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 font-bold focus:outline-none" />
+          <button type="button" data-crow-del="${idx}" title="Удалить строку" class="px-1.5 py-1 text-slate-400 hover:text-rose-500 font-bold shrink-0">×</button>
+        `;
+
+        // Drag-and-drop события для переупорядочивания строк
+        div.addEventListener('dragstart', (e) => {
+          draggedCalcRowIdx = idx;
+          div.classList.add('calc-dragging');
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', String(idx));
+          }
+        });
+
+        div.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          if (draggedCalcRowIdx !== null && draggedCalcRowIdx !== idx) {
+            div.classList.add('calc-drag-over');
+          }
+        });
+
+        div.addEventListener('dragleave', () => {
+          div.classList.remove('calc-drag-over');
+        });
+
+        div.addEventListener('drop', (e) => {
+          e.preventDefault();
+          div.classList.remove('calc-drag-over');
+          const fromIdx = draggedCalcRowIdx !== null
+            ? draggedCalcRowIdx
+            : Number(e.dataTransfer ? e.dataTransfer.getData('text/plain') : -1);
+          const toIdx = idx;
+          if (fromIdx >= 0 && fromIdx < calcDraftRows.length && fromIdx !== toIdx) {
+            const [moved] = calcDraftRows.splice(fromIdx, 1);
+            calcDraftRows.splice(toIdx, 0, moved);
+            renderCalcCustomRows();
+            recalcSalaryPreview();
+          }
+          draggedCalcRowIdx = null;
+        });
+
+        div.addEventListener('dragend', () => {
+          draggedCalcRowIdx = null;
+          container.querySelectorAll('[data-calc-row-idx]').forEach(el => {
+            el.classList.remove('calc-dragging', 'calc-drag-over');
+          });
+        });
+
+        container.appendChild(div);
+      });
+    }
+
     function openCalcModal() {
       const m = getActiveMonth();
       const cfg = getMonthSalaryConfig(m);
       document.getElementById('calc-period-name-badge').textContent = m.name;
       document.getElementById('calc-base-gross').value = cfg.baseGross || 0;
-      document.getElementById('calc-lok-pct').value = cfg.lokPct || 0;
-      document.getElementById('calc-bonus-pct').value = cfg.bonusPct || 0;
-      document.getElementById('calc-coef').value = cfg.coef || 1.0;
+      document.getElementById('calc-bonus-gross').value = cfg.bonusGross || 0;
+      document.getElementById('calc-extra-1').value = cfg.extra1 || 0;
+      document.getElementById('calc-extra-2').value = cfg.extra2 || 0;
       document.getElementById('calc-tax-pct').value = cfg.taxPct ?? 14;
-      document.getElementById('calc-extra-fixed').value = cfg.extraFixed || 0;
-      document.getElementById('calc-deductions').value = cfg.deductions || 0;
+      calcDraftRows = JSON.parse(JSON.stringify(cfg.customRows || []));
+      renderCalcCustomRows();
       recalcSalaryPreview();
       modalCalc.classList.remove('hidden');
       modalCalc.classList.add('flex');
@@ -5086,21 +5190,70 @@
 
     function recalcSalaryPreview() {
       const base = parseFloat(document.getElementById('calc-base-gross').value) || 0;
-      const lokPct = parseFloat(document.getElementById('calc-lok-pct').value) || 0;
-      const bonusPct = parseFloat(document.getElementById('calc-bonus-pct').value) || 0;
-      const coef = parseFloat(document.getElementById('calc-coef').value) || 1;
+      const bonusGross = parseFloat(document.getElementById('calc-bonus-gross').value) || 0;
+      const extra1 = parseFloat(document.getElementById('calc-extra-1').value) || 0;
+      const extra2 = parseFloat(document.getElementById('calc-extra-2').value) || 0;
       const taxPct = parseFloat(document.getElementById('calc-tax-pct').value) || 0;
-      const extra = parseFloat(document.getElementById('calc-extra-fixed').value) || 0;
-      const ded = parseFloat(document.getElementById('calc-deductions').value) || 0;
 
-      const gross = (base * (1 + lokPct / 100 + bonusPct / 100)) * coef + extra;
-      const net = Math.max(0, gross * (1 - taxPct / 100) - ded);
+      let customAdditions = 0;
+      let customDeductions = 0;
+      calcDraftRows.forEach(r => {
+        const val = Math.max(0, Number(r.amount || 0));
+        if (r.kind === 'deduction') customDeductions += val;
+        else customAdditions += val;
+      });
+
+      const gross = base + bonusGross + extra1 + extra2 + customAdditions;
+      const net = Math.max(0, gross * (1 - taxPct / 100) - customDeductions);
       document.getElementById('calc-net-result').textContent = `${formatMoney(net)} ${cur()}`;
-      return { base, lokPct, bonusPct, coef, taxPct, extra, ded, net };
+      return { base, bonusGross, extra1, extra2, taxPct, customRows: calcDraftRows, net };
     }
 
-    ['calc-base-gross', 'calc-lok-pct', 'calc-bonus-pct', 'calc-coef', 'calc-tax-pct', 'calc-extra-fixed', 'calc-deductions'].forEach(id => {
+    ['calc-base-gross', 'calc-bonus-gross', 'calc-extra-1', 'calc-extra-2', 'calc-tax-pct'].forEach(id => {
       onSafe(id, 'input', recalcSalaryPreview);
+    });
+
+    onSafe('btn-calc-add-row', 'click', () => {
+      calcDraftRows.push({
+        id: 'crow_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        label: 'Доплата / удержание',
+        amount: 0,
+        kind: 'addition'
+      });
+      renderCalcCustomRows();
+      recalcSalaryPreview();
+    });
+
+    onSafe('calc-custom-rows', 'input', (e) => {
+      const lblIdx = e.target.getAttribute('data-crow-label');
+      const amtIdx = e.target.getAttribute('data-crow-amt');
+      if (lblIdx !== null && calcDraftRows[Number(lblIdx)]) {
+        calcDraftRows[Number(lblIdx)].label = e.target.value;
+      }
+      if (amtIdx !== null && calcDraftRows[Number(amtIdx)]) {
+        calcDraftRows[Number(amtIdx)].amount = parseFloat(e.target.value) || 0;
+        recalcSalaryPreview();
+      }
+    });
+
+    onSafe('calc-custom-rows', 'click', (e) => {
+      const kindBtn = e.target.closest('[data-crow-kind]');
+      if (kindBtn) {
+        const i = Number(kindBtn.getAttribute('data-crow-kind'));
+        if (calcDraftRows[i]) {
+          calcDraftRows[i].kind = calcDraftRows[i].kind === 'deduction' ? 'addition' : 'deduction';
+          renderCalcCustomRows();
+          recalcSalaryPreview();
+        }
+        return;
+      }
+      const delBtn = e.target.closest('[data-crow-del]');
+      if (delBtn) {
+        const i = Number(delBtn.getAttribute('data-crow-del'));
+        calcDraftRows.splice(i, 1);
+        renderCalcCustomRows();
+        recalcSalaryPreview();
+      }
     });
 
     onSafe('btn-open-calc', 'click', openCalcModal);
@@ -5115,12 +5268,11 @@
       const m = getActiveMonth();
       m.salaryConfig = {
         baseGross: res.base,
-        lokPct: res.lokPct,
-        bonusPct: res.bonusPct,
-        coef: res.coef,
+        bonusGross: res.bonusGross,
+        extra1: res.extra1,
+        extra2: res.extra2,
         taxPct: res.taxPct,
-        extraFixed: res.extra,
-        deductions: res.ded
+        customRows: JSON.parse(JSON.stringify(res.customRows))
       };
       m.salary = Number(res.net.toFixed(2));
       modalCalc.classList.add('hidden');
@@ -5379,18 +5531,49 @@
     // === ИНИЦИАЛИЗАЦИЯ PWA И ПРИЛОЖЕНИЯ ===
     function initPWA() {
       try {
-        const manifest = {
-          name: 'Умный бюджет Pro',
-          short_name: 'Бюджет Pro',
-          start_url: '.',
-          display: 'standalone',
-          background_color: '#0b111e',
-          theme_color: '#0b111e'
-        };
-        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
         const link = document.getElementById('pwa-manifest-link');
-        if (link) link.href = URL.createObjectURL(blob);
-      } catch (e) {}
+        if (link && !link.getAttribute('href')) {
+          link.setAttribute('href', './manifest.json');
+        }
+
+        // Регистрация Service Worker только по HTTP/HTTPS (в pywebview file:// или blob: пропускаем без ошибок)
+        const isHttpProtocol = location.protocol === 'http:' || location.protocol === 'https:';
+        if (isHttpProtocol && 'serviceWorker' in navigator) {
+          window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js', { scope: './' })
+              .then((reg) => {
+                if (reg.waiting) {
+                  showToast('Доступно обновление офлайн-кэша — перезагрузите страницу', 'info');
+                }
+                reg.addEventListener('updatefound', () => {
+                  const newWorker = reg.installing;
+                  if (!newWorker) return;
+                  newWorker.addEventListener('statechange', () => {
+                    if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                      showToast('Обновление приложения готово в офлайн-кэше', 'info');
+                    }
+                  });
+                });
+              })
+              .catch((err) => {
+                console.warn('[PWA] Регистрация sw.js пропущена:', err);
+              });
+          });
+        }
+
+        // Отслеживание перехода онлайн / офлайн для пользователя
+        window.addEventListener('offline', () => {
+          showToast('Офлайн-режим: все данные сохраняются локально', 'warning');
+        });
+        window.addEventListener('online', () => {
+          showToast('Связь восстановлена — синхронизация доступна', 'info');
+          if (window.BudgetCloudSync && typeof window.BudgetCloudSync.push === 'function' && window.BudgetAppBridge) {
+            window.BudgetCloudSync.push(window.BudgetAppBridge.getState());
+          }
+        });
+      } catch (e) {
+        console.warn('Ошибка инициализации PWA:', e);
+      }
     }
 
     function parseAutoAddSms(raw) {

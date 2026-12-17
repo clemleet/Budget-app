@@ -3,14 +3,14 @@
  * Обеспечивает полный офлайн-режим (кэширование index.html, manifest.json и ресурсов),
  * чтобы приложение открывалось даже при полном отсутствии интернета или в авиарежиме.
  */
-
-const CACHE_NAME = 'smart-budget-pro-cache-v1';
+const CACHE_NAME = 'smart-budget-pro-cache-v3';
 
 // Базовые локальные файлы, которые обязательно сохраняются при установке
 const CORE_ASSETS = [
   './',
   './index.html',
-  './manifest.json'
+  './manifest.json',
+  './icon.png'
 ];
 
 // Установка Service Worker и предварительное кэширование ядра приложения
@@ -102,4 +102,11 @@ self.addEventListener('fetch', (event) => {
       return cachedResponse || fetchPromise;
     })
   );
+});
+
+// Поддержка мгновенной активации нового Service Worker по запросу со страницы
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });

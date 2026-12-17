@@ -5842,25 +5842,6 @@
         }
       });
 
-      document.getElementById('form-email-auth').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const rawLogin = document.getElementById('auth-email-input').value.trim();
-        const pwd = document.getElementById('auth-password-input').value;
-        const email = rawLogin.includes('@') ? rawLogin : `${rawLogin.toLowerCase()}@budget.local`;
-        try {
-          if (authMode === 'login') {
-            await signInWithEmailAndPassword(auth, email, pwd);
-          } else {
-            await createUserWithEmailAndPassword(auth, email, pwd);
-          }
-          modalAuth.classList.add('hidden');
-          modalAuth.classList.remove('flex');
-          if (window.BudgetAppBridge) window.BudgetAppBridge.toast('Авторизация успешна! Данные синхронизируются.');
-        } catch (err) {
-          if (window.BudgetAppBridge) window.BudgetAppBridge.toast('Ошибка: ' + (err.message || 'Проверьте логин/пароль'), 'error');
-        }
-      });
-
       document.getElementById('btn-force-cloud-sync').addEventListener('click', () => {
         if (currentUser && window.BudgetAppBridge) {
           pushToCloud(window.BudgetAppBridge.getState());

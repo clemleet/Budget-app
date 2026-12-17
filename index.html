@@ -910,6 +910,18 @@
     </div>
   </main>
 
+  <!-- Футер со ссылкой на Telegram-бота -->
+  <footer class="max-w-7xl mx-auto px-3 sm:px-6 pt-6 pb-8 text-center text-xs text-slate-500 dark:text-slate-400">
+    <div class="inline-flex flex-wrap items-center justify-center gap-2 px-4 py-2 rounded-2xl bg-white/70 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
+      <span>Умный бюджет Pro v1.0</span>
+      <span class="opacity-40">•</span>
+      <span>Быстрый ввод трат через Telegram-бота:</span>
+      <a href="https://t.me/smartbudget1822bot" target="_blank" rel="noopener noreferrer" class="font-bold text-sky-500 hover:text-sky-400 underline underline-offset-2">
+        @smartbudget1822bot
+      </a>
+    </div>
+  </footer>
+
   <!-- Модальное окно: Сводка / Отчёт за период -->
   <div id="modal-report" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-2xl fade-in space-y-3">
@@ -1421,6 +1433,13 @@
           <span class="truncate">ID: <span id="auth-user-uid" class="font-mono text-slate-500 dark:text-slate-300"></span></span>
         </div>
 
+        <div class="p-2.5 rounded-xl bg-sky-500/5 border border-sky-500/20 space-y-1.5 text-[11px]">
+          <label for="select-bot-target-folder" class="block font-bold text-sky-500">🤖 Папка для платежей из @smartbudget1822bot:</label>
+          <select id="select-bot-target-folder" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold focus:outline-none">
+            <option value="auto">Автоопределение (по названию траты)</option>
+          </select>
+        </div>
+
         <div class="flex gap-2 pt-1">
           <button id="btn-force-cloud-sync" type="button" class="flex-1 py-2.5 rounded-xl font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition shadow-sm">
             ↻ Синхронизировать сейчас
@@ -1632,7 +1651,7 @@
               label: 'Обеды на работе (Котёл)',
               folderType: 'standard',
               amount: 0.00,
-              color: '#f43f5e',
+              color: '#06b6d4',
               enabled: true,
               mandatory: true,
               completed: false,
@@ -1790,14 +1809,20 @@
         if (!cleanTitle || numAmount <= 0) return;
 
         const month = getActiveMonth();
-        const low = cleanTitle.toLowerCase();
-        let targetFolder = null;
-        if (low.includes('такси') || low.includes('бензин') || low.includes('авто') || low.includes('проезд') || low.includes('метро')) {
-          targetFolder = month.folders.find(f => f.label.toLowerCase().includes('транспорт'));
-        } else if (low.includes('аптек') || low.includes('врач') || low.includes('витамин') || low.includes('мед')) {
-          targetFolder = month.folders.find(f => f.label.toLowerCase().includes('здоров'));
-        } else if (low.includes('кофе') || low.includes('еда') || low.includes('продукт') || low.includes('доставк') || low.includes('кафе') || low.includes('обед')) {
-          targetFolder = month.folders.find(f => f.label.toLowerCase().includes('еда'));
+        const prefFolderId = state.botTargetFolderId || 'auto';
+        let targetFolder = prefFolderId !== 'auto'
+          ? month.folders.find(f => f.id === prefFolderId)
+          : null;
+
+        if (!targetFolder) {
+          const low = cleanTitle.toLowerCase();
+          if (low.includes('такси') || low.includes('бензин') || low.includes('авто') || low.includes('проезд') || low.includes('метро')) {
+            targetFolder = month.folders.find(f => f.label.toLowerCase().includes('транспорт'));
+          } else if (low.includes('аптек') || low.includes('врач') || low.includes('витамин') || low.includes('мед')) {
+            targetFolder = month.folders.find(f => f.label.toLowerCase().includes('здоров'));
+          } else if (low.includes('кофе') || low.includes('еда') || low.includes('продукт') || low.includes('доставк') || low.includes('кафе') || low.includes('обед')) {
+            targetFolder = month.folders.find(f => f.label.toLowerCase().includes('еда'));
+          }
         }
 
         addExpenseSubItemToMonth(cleanTitle, numAmount, 'Telegram-бот', targetFolder ? targetFolder.id : null, true);
@@ -2233,25 +2258,18 @@
       const container = document.getElementById('month-tabs-container');
       container.innerHTML = '';
       state.months.forEach((m, idx) => {
-        const isActive = m.id === state.activeMonthId;
-        const pStats = getMonthPeriodStats(m);
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = isActive
-          ? 'px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow-md shadow-emerald-600/20 whitespace-nowrap transition flex items-center gap-1.5'
-          : 'px-3.5 py-2 rounded-xl text-xs font-medium bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap transition flex items-center gap-1.5';
-        btn.innerHTML = `<span>${m.name}</span>${pStats.isFuture ? '<span class="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-indigo-500/20 text-indigo-300">План</span>' : ''}`;
-        btn.addEventListener('click', () => {
-          state.activeMonthId = m.id;
-          saveState();
-          renderAll();
+        if (typeof m.anchorYear !== 'number') m.anchorYear = new Date().getFullYear();
+        if (typeof m.anchorMonth !== 'number') m.anchorMonth = (new Date().getMonth() + idx) % 12;
+        if (typeof m.periodStartDay !== 'number') m.periodStartDay = 15;
+        if (typeof m.periodEndDay !== 'number') m.periodEndDay = 15;
+        if (!Array.isArray(m.folders)) m.folders = [];
+        // Если у обедов остался старый розово-красный цвет #f43f5e (похожий на долги) — меняем на циановый
+        m.folders.forEach(f => {
+          if (f.isLunchPot && (!f.color || f.color.toLowerCase() === '#f43f5e')) {
+            f.color = '#06b6d4';
+          }
         });
-        container.appendChild(btn);
-
-        if (isActive) {
-          document.getElementById('month-subtitle').textContent = m.subtitle || '';
-          document.getElementById('month-index-badge').textContent = `Период ${idx + 1} из ${state.months.length}`;
-        }
+        ensureUniqueFolderColors(m.folders);
       });
     }
 
@@ -2594,7 +2612,11 @@
 
     function renderBankReconciliation(receivedSurplusNow, sumPlanned, isPartialSalary = false, unpaidSalaryPart = 0) {
       const expectedBank = Math.max(0, receivedSurplusNow) + sumPlanned;
-      document.getElementById('recon-surplus-val').textContent = `${formatMoney(receivedSurplusNow)} ${cur()}`;
+      const reconSurplusEl = document.getElementById('recon-surplus-val');
+      reconSurplusEl.textContent = `${formatMoney(receivedSurplusNow)} ${cur()}`;
+      reconSurplusEl.className = receivedSurplusNow < 0
+        ? 'text-rose-500 font-bold sensitive-val'
+        : 'text-emerald-500 sensitive-val';
       document.getElementById('recon-planned-val').textContent = `${formatMoney(sumPlanned)} ${cur()}`;
       document.getElementById('recon-expected-bank').textContent = `${formatMoney(expectedBank)} ${cur()}`;
 
@@ -2609,9 +2631,13 @@
       if (rawCard === '' && rawCash === '') {
         badge.textContent = 'Не сверено';
         badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-400 shrink-0';
-        resEl.textContent = isPartialSalary
-          ? `Учтена только полученная часть ЗП (ожидается ещё ${formatMoney(unpaidSalaryPart)} ${cur()}). Введите остаток карты.`
-          : 'Введите остаток на карте и наличных — система проверит расхождение.';
+        if (receivedSurplusNow < 0) {
+          resEl.innerHTML = `<span class="text-rose-400 font-semibold">Оплаченные расходы/долги превышают полученный доход на ${formatMoney(Math.abs(receivedSurplusNow))} ${cur()}.</span> Проверьте блок «Взял в долг» или «Доп. доходы».`;
+        } else {
+          resEl.textContent = isPartialSalary
+            ? `Учтена только полученная часть ЗП (ожидается ещё ${formatMoney(unpaidSalaryPart)} ${cur()}). Введите остаток карты.`
+            : 'Введите остаток на карте и наличных — система проверит расхождение.';
+        }
         fixBtn.classList.add('hidden');
         lastBankDiffAmount = 0;
         return;
@@ -3876,6 +3902,9 @@
     });
 
     // === ПАПКИ РАСХОДОВ ===
+    let draggedFolderIdx = null;
+    let draggedSubPayload = null;
+
     function renderFoldersList(month, totalIncome) {
       const container = document.getElementById('expenses-folders-list');
       container.innerHTML = '';
@@ -3907,59 +3936,63 @@
         }
 
         const card = document.createElement('div');
+        card.draggable = true;
+        card.dataset.folderCardIdx = String(fIdx);
         card.className = `rounded-2xl border transition-all ${
           folder.enabled
             ? (isCredit ? 'bg-amber-500/[0.03] border-amber-500/30' : (isSub ? 'bg-purple-500/[0.03] border-purple-500/30' : 'bg-slate-50/70 dark:bg-slate-850/60 border-slate-200 dark:border-slate-800'))
             : 'bg-slate-100/50 dark:bg-slate-900/40 border-dashed border-slate-300 dark:border-slate-800 opacity-60'
         }`;
 
-        const colorSwatches = FOLDER_COLORS.map(c =>
-          `<button type="button" data-f-color-idx="${fIdx}" data-f-color="${c}" class="w-4 h-4 rounded-full border ${folder.color === c ? 'border-white scale-125 ring-1 ring-slate-400' : 'border-transparent'}" style="background:${c}"></button>`
-        ).join('');
-
-        let creditProgressHtml = '';
-        if (isCredit) {
-          const sched = Array.isArray(cm.paymentSchedule) ? cm.paymentSchedule : [];
-          const paidRows = sched.filter(r => r.paid).length;
-          const totalRows = sched.length;
-          const remPrincipal = sched.filter(r => !r.paid).reduce((s, r) => s + Number(r.principal || r.amount || 0), 0);
-          creditProgressHtml = `
-            <div class="px-3.5 pb-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] border-t border-amber-500/15 pt-2">
-              <div class="flex flex-wrap items-center gap-2 text-slate-600 dark:text-slate-300">
-                <span class="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-500 font-bold">Кредиты/Рассрочки</span>
-                <span>Срок оплаты: до <input type="number" min="1" max="31" value="${cm.dueDay || 15}" data-credit-due="${fIdx}" class="w-9 text-center rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold text-amber-500" />-го числа</span>
-                ${totalRows > 0 ? `<span class="text-emerald-500 font-semibold">Внесено: ${paidRows}/${totalRows} · Ост. долг: ${formatMoney(remPrincipal)} ${cur()}</span>` : ''}
-              </div>
-              <button type="button" data-open-credit-schedule="${fIdx}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/20 text-amber-500 hover:bg-amber-500/30 transition">
-                📅 Общий график платежей (${totalRows})
-              </button>
-            </div>
-          `;
-        }
-
-        let subMetaHtml = '';
-        if (isSub) {
-          subMetaHtml = `
-            <div class="px-3.5 pb-2.5 flex flex-wrap items-center gap-2 text-[11px] border-t border-purple-500/15 pt-2 text-slate-600 dark:text-slate-300">
-              <span class="px-2 py-0.5 rounded-lg bg-purple-500/15 text-purple-400 font-bold">Подписка</span>
-              <span>Списание: <input type="number" min="1" max="31" value="${sm.billingDay || 15}" data-sub-day="${fIdx}" class="w-9 text-center rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold text-purple-400" />-го числа</span>
-            </div>
-          `;
-        }
-
-        let subItemsHtml = '';
-        if (folder.expanded) {
-          const groupsMap = {};
-          (folder.subItems || []).forEach((sub, sIdx) => {
-            if (q && !(sub.label || '').toLowerCase().includes(q) && !(sub.group || '').toLowerCase().includes(q) && !folder.label.toLowerCase().includes(q)) return;
-            if (folderFilterMode === 'planned' && sub.completed) return;
-            if (folderFilterMode === 'completed' && !sub.completed) return;
-            if (folderFilterMode === 'mandatory' && !sub.mandatory) return;
-
-            const gName = (sub.group || '').trim() || 'Без подгруппы';
-            if (!groupsMap[gName]) groupsMap[gName] = [];
-            groupsMap[gName].push({ sub, sIdx });
-          });
+        card.addEventListener('dragstart', (e) => {
+          if (e.target.closest('[data-sub-row-f]')) return;
+          draggedFolderIdx = fIdx;
+          draggedSubPayload = null;
+          card.classList.add('calc-dragging');
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', `folder:${fIdx}`);
+          }
+        });
+        card.addEventListener('dragover', (e) => {
+          if (draggedFolderIdx !== null || draggedSubPayload !== null) {
+            e.preventDefault();
+            card.classList.add('calc-drag-over');
+          }
+        });
+        card.addEventListener('dragleave', () => {
+          card.classList.remove('calc-drag-over');
+        });
+        card.addEventListener('drop', (e) => {
+          e.preventDefault();
+          card.classList.remove('calc-drag-over');
+          if (draggedSubPayload !== null) {
+            const { fIdx: fromF, sIdx: fromS } = draggedSubPayload;
+            if (fromF !== fIdx) {
+              const [movedSub] = month.folders[fromF].subItems.splice(fromS, 1);
+              if (movedSub) {
+                month.folders[fIdx].subItems = month.folders[fIdx].subItems || [];
+                month.folders[fIdx].subItems.push(movedSub);
+                month.folders[fIdx].expanded = true;
+                saveState();
+                renderAll();
+              }
+            }
+            draggedSubPayload = null;
+            return;
+          }
+          if (draggedFolderIdx !== null && draggedFolderIdx !== fIdx) {
+            const [moved] = month.folders.splice(draggedFolderIdx, 1);
+            month.folders.splice(fIdx, 0, moved);
+            draggedFolderIdx = null;
+            saveState();
+            renderAll();
+          }
+        });
+        card.addEventListener('dragend', () => {
+          draggedFolderIdx = null;
+          card.classList.remove('calc-dragging', 'calc-drag-over');
+        });
 
           const groupEntries = Object.entries(groupsMap).map(([gName, list]) => {
             const gSum = list.reduce((s, x) => s + Number(x.sub.amount || 0), 0);
@@ -3968,8 +4001,9 @@
               const sPaid = sSched.filter(r => r.paid).length;
               const sRemPrin = sSched.filter(r => !r.paid).reduce((s, r) => s + Number(r.principal || r.amount || 0), 0);
               return `
-                <div class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 space-y-1.5">
+                <div draggable="true" data-sub-row-f="${fIdx}" data-sub-row-s="${sIdx}" class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 space-y-1.5 transition">
                   <div class="flex flex-wrap sm:flex-nowrap items-center gap-1.5">
+                    <span title="Перетащить подпункт" class="px-1 cursor-grab active:cursor-grabbing text-slate-400 hover:text-emerald-500 select-none font-bold">⋮⋮</span>
                     <input type="text" data-sub-label-f="${fIdx}" data-sub-label-s="${sIdx}" value="${sub.label}" class="flex-1 min-w-[120px] px-2 py-1 rounded-lg text-xs font-medium bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 focus:outline-none" />
                     <input type="text" data-sub-group-f="${fIdx}" data-sub-group-s="${sIdx}" value="${sub.group || ''}" placeholder="Подгруппа" class="w-24 px-2 py-1 rounded-lg text-[11px] bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 text-slate-400 focus:outline-none" />
                     <input type="number" step="0.01" data-sub-amt-f="${fIdx}" data-sub-amt-s="${sIdx}" value="${Number(sub.amount || 0).toFixed(2)}" class="w-20 text-right px-2 py-1 rounded-lg text-xs font-bold bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 focus:outline-none sensitive-val" />
@@ -4023,6 +4057,7 @@
           <div class="p-3 sm:p-3.5 flex flex-col gap-2">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0 flex-1">
+                <span title="Перетащить папку" class="cursor-grab active:cursor-grabbing text-slate-400 hover:text-emerald-500 select-none font-bold">⋮⋮</span>
                 <input type="checkbox" data-toggle-folder="${fIdx}" ${folder.enabled ? 'checked' : ''} class="w-4 h-4 rounded accent-emerald-500 cursor-pointer shrink-0" />
                 <span class="w-3 h-3 rounded-full shrink-0" style="background:${folder.color}"></span>
                 <input type="text" data-rename-folder="${fIdx}" value="${folder.label}" class="bg-transparent text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:underline truncate flex-1" />
@@ -4062,6 +4097,54 @@
           ${subMetaHtml}
           ${subItemsHtml}
         `;
+
+        // Drag & Drop для подпунктов внутри и между папками
+        card.querySelectorAll('[data-sub-row-f]').forEach(subEl => {
+          subEl.addEventListener('dragstart', (e) => {
+            e.stopPropagation();
+            draggedSubPayload = {
+              fIdx: Number(subEl.getAttribute('data-sub-row-f')),
+              sIdx: Number(subEl.getAttribute('data-sub-row-s'))
+            };
+            draggedFolderIdx = null;
+            subEl.classList.add('calc-dragging');
+            if (e.dataTransfer) {
+              e.dataTransfer.effectAllowed = 'move';
+              e.dataTransfer.setData('text/plain', `sub:${draggedSubPayload.fIdx}:${draggedSubPayload.sIdx}`);
+            }
+          });
+          subEl.addEventListener('dragover', (e) => {
+            if (!draggedSubPayload) return;
+            e.preventDefault();
+            e.stopPropagation();
+            subEl.classList.add('calc-drag-over');
+          });
+          subEl.addEventListener('dragleave', () => {
+            subEl.classList.remove('calc-drag-over');
+          });
+          subEl.addEventListener('drop', (e) => {
+            if (!draggedSubPayload) return;
+            e.preventDefault();
+            e.stopPropagation();
+            subEl.classList.remove('calc-drag-over');
+            const toF = Number(subEl.getAttribute('data-sub-row-f'));
+            const toS = Number(subEl.getAttribute('data-sub-row-s'));
+            const { fIdx: fromF, sIdx: fromS } = draggedSubPayload;
+            if (fromF === toF && fromS === toS) return;
+            const [moved] = month.folders[fromF].subItems.splice(fromS, 1);
+            if (moved) {
+              month.folders[toF].subItems.splice(toS, 0, moved);
+              saveState();
+              renderAll();
+            }
+            draggedSubPayload = null;
+          });
+          subEl.addEventListener('dragend', () => {
+            draggedSubPayload = null;
+            subEl.classList.remove('calc-dragging', 'calc-drag-over');
+          });
+        });
+
         container.appendChild(card);
       });
     }
@@ -5748,6 +5831,27 @@
           let resSum = Number(st.initialReserveBase || 0);
           (st.months || []).forEach(m => { resSum += Number(m.reserveContribution || 0); });
           document.getElementById('profile-stat-reserve').textContent = resSum.toFixed(2);
+
+          const botFolderSel = document.getElementById('select-bot-target-folder');
+          if (botFolderSel) {
+            const activeM = (st.months || []).find(m => m.id === st.activeMonthId) || (st.months || [])[0];
+            const savedVal = st.botTargetFolderId || 'auto';
+            botFolderSel.innerHTML = '<option value="auto">Автоопределение (по названию траты)</option>';
+            ((activeM && activeM.folders) || []).forEach(f => {
+              const opt = document.createElement('option');
+              opt.value = f.id;
+              opt.textContent = f.label;
+              botFolderSel.appendChild(opt);
+            });
+            botFolderSel.value = savedVal;
+            botFolderSel.onchange = () => {
+              st.botTargetFolderId = botFolderSel.value;
+              if (window.BudgetCloudSync && typeof window.BudgetCloudSync.push === 'function') {
+                window.BudgetCloudSync.push(st);
+              }
+              window.BudgetAppBridge.toast('Папка для Telegram-бота сохранена');
+            };
+          }
         }
       } else {
         authFormsBox.classList.remove('hidden');

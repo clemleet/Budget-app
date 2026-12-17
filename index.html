@@ -3907,6 +3907,7 @@
 
     function renderFoldersList(month, totalIncome) {
       const container = document.getElementById('expenses-folders-list');
+      if (!container) return;
       container.innerHTML = '';
 
       month.folders.forEach((folder, fIdx) => {
@@ -3968,7 +3969,7 @@
           card.classList.remove('calc-drag-over');
           if (draggedSubPayload !== null) {
             const { fIdx: fromF, sIdx: fromS } = draggedSubPayload;
-            if (fromF !== fIdx) {
+            if (fromF !== fIdx && month.folders[fromF] && month.folders[fromF].subItems) {
               const [movedSub] = month.folders[fromF].subItems.splice(fromS, 1);
               if (movedSub) {
                 month.folders[fIdx].subItems = month.folders[fIdx].subItems || [];
@@ -3993,6 +3994,46 @@
           draggedFolderIdx = null;
           card.classList.remove('calc-dragging', 'calc-drag-over');
         });
+
+        let creditProgressHtml = '';
+        if (isCredit) {
+          const sched = Array.isArray(cm.paymentSchedule) ? cm.paymentSchedule : [];
+          const paidCnt = sched.filter(r => r.paid).length;
+          creditProgressHtml = `
+            <div class="px-3.5 pb-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] border-t border-amber-500/15 pt-2">
+              <div class="flex items-center gap-2">
+                <span class="text-slate-400">День списания:</span>
+                <input type="number" min="1" max="31" data-credit-due="${fIdx}" value="${cm.dueDay || 15}" class="w-12 text-center py-0.5 rounded bg-white dark:bg-slate-900 border border-amber-500/30 font-bold text-amber-500" />
+              </div>
+              <button type="button" data-open-credit-schedule="${fIdx}" class="px-2.5 py-1 rounded-lg font-bold bg-amber-500/15 text-amber-500 hover:bg-amber-500/25 transition">
+                📅 График (${paidCnt}/${sched.length})
+              </button>
+            </div>
+          `;
+        }
+
+        let subMetaHtml = '';
+        if (isSub) {
+          subMetaHtml = `
+            <div class="px-3.5 pb-2.5 flex items-center gap-2 text-[11px] border-t border-purple-500/15 pt-2">
+              <span class="text-slate-400">Списание подписки каждый месяц, число:</span>
+              <input type="number" min="1" max="31" data-sub-day="${fIdx}" value="${sm.billingDay || 15}" class="w-12 text-center py-0.5 rounded bg-white dark:bg-slate-900 border border-purple-500/30 font-bold text-purple-400" />
+            </div>
+          `;
+        }
+
+        let subItemsHtml = '';
+        if (folder.expanded) {
+          const colorSwatches = FOLDER_COLORS.map(c =>
+            `<button type="button" data-f-color-idx="${fIdx}" data-f-color="${c}" class="w-4 h-4 rounded-full border ${folder.color === c ? 'border-white scale-110' : 'border-transparent opacity-80'}" style="background:${c}"></button>`
+          ).join('');
+
+          const groupsMap = {};
+          (folder.subItems || []).forEach((sub, sIdx) => {
+            const gName = (sub.group || '').trim() || 'Общее';
+            if (!groupsMap[gName]) groupsMap[gName] = [];
+            groupsMap[gName].push({ sub, sIdx });
+          });
 
           const groupEntries = Object.entries(groupsMap).map(([gName, list]) => {
             const gSum = list.reduce((s, x) => s + Number(x.sub.amount || 0), 0);

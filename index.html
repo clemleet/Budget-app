@@ -5684,6 +5684,83 @@
       }
       return err?.message || 'Ошибка авторизации. Проверьте настройки Firebase.';
     }
+
+    const modalAuth = document.getElementById('modal-auth');
+    const authFormsBox = document.getElementById('auth-forms-box');
+    const authProfileBox = document.getElementById('auth-profile-box');
+    const authModalTitle = document.getElementById('auth-modal-title');
+    const authModalSubtitle = document.getElementById('auth-modal-subtitle');
+    const authStatusDot = document.getElementById('auth-status-dot');
+    const authHeaderLabel = document.getElementById('auth-header-label');
+    const authHeaderAvatar = document.getElementById('auth-header-avatar');
+    const tabLogin = document.getElementById('tab-auth-login');
+    const tabRegister = document.getElementById('tab-auth-register');
+    const btnSubmitAuth = document.getElementById('btn-submit-email-auth');
+    const profileLastSync = document.getElementById('profile-last-sync');
+
+    let authMode = 'login';
+    let currentUser = null;
+    let unsubSnapshot = null;
+    let unsubBotInbox = null;
+    let pushTimeout = null;
+    let suppressNextRemote = false;
+
+    function updateAuthUI(user) {
+      if (user) {
+        authFormsBox.classList.add('hidden');
+        authProfileBox.classList.remove('hidden');
+        authModalTitle.textContent = 'Профиль и облако';
+        authModalSubtitle.textContent = 'Данные автоматически синхронизируются между всеми устройствами';
+
+        const displayName = user.displayName || (user.email ? user.email.split('@')[0] : 'Пользователь');
+        const photoURL = user.photoURL || '';
+        const providerId = user.providerData?.[0]?.providerId || 'password';
+
+        document.getElementById('profile-display-name').textContent = displayName;
+        document.getElementById('profile-provider-badge').textContent = providerId === 'google.com' ? 'Google' : 'Email';
+        document.getElementById('auth-user-email').textContent = user.email || '';
+        document.getElementById('auth-user-uid').textContent = user.uid || '';
+
+        const avatarImg = document.getElementById('profile-avatar-img');
+        const avatarFallback = document.getElementById('profile-avatar-fallback');
+        if (photoURL) {
+          avatarImg.src = photoURL;
+          avatarImg.classList.remove('hidden');
+          avatarFallback.classList.add('hidden');
+          authHeaderAvatar.src = photoURL;
+          authHeaderAvatar.classList.remove('hidden');
+        } else {
+          avatarImg.classList.add('hidden');
+          avatarFallback.classList.remove('hidden');
+          avatarFallback.textContent = displayName.charAt(0).toUpperCase();
+          authHeaderAvatar.classList.add('hidden');
+        }
+
+        authStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        authHeaderLabel.textContent = displayName;
+
+        if (window.BudgetAppBridge) {
+          const st = window.BudgetAppBridge.getState();
+          document.getElementById('profile-stat-periods').textContent = String((st.months || []).length);
+          document.getElementById('profile-stat-currency').textContent = st.currency || 'BYN';
+          let resSum = Number(st.initialReserveBase || 0);
+          (st.months || []).forEach(m => { resSum += Number(m.reserveContribution || 0); });
+          document.getElementById('profile-stat-reserve').textContent = resSum.toFixed(2);
+        }
+      } else {
+        authFormsBox.classList.remove('hidden');
+        authProfileBox.classList.add('hidden');
+        authModalTitle.textContent = 'Вход и синхронизация';
+        authModalSubtitle.textContent = 'Синхронизация бюджета между iPhone (PWA) и ПК в реальном времени';
+        authStatusDot.className = 'w-2 h-2 rounded-full bg-slate-400';
+        authHeaderLabel.textContent = 'Войти';
+        authHeaderAvatar.classList.add('hidden');
+      }
+    }
+
+    function openAuthModal() {
+      if (currentUser) {
+        updateAuthUI(currentUser);
       }
       modalAuth.classList.remove('hidden');
       modalAuth.classList.add('flex');
@@ -5729,6 +5806,16 @@
             window.BudgetAppBridge.toast(formatAuthError(err), 'error');
           }
         });
+
+      const pushToCloud = async (st) => {
+        if (!currentUser) return;
+        suppressNextRemote = true;
+        try {
+          const docRef = doc(db, 'users', currentUser.uid, 'budgets', 'main');
+          await setDoc(docRef, {
+            payload: JSON.stringify(st),
+            updatedAt: new Date().toISOString()
+          });
           profileLastSync.textContent = `Обновлено в ${new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`;
         } catch (err) {
           console.warn('Cloud push error:', err);

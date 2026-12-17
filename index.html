@@ -1782,6 +1782,27 @@
           renderAll();
         }
       },
+      addExpenseFromBot: (title, amount) => {
+        const cleanTitle = String(title || '').trim();
+        const numAmount = Number(amount) || 0;
+        if (!cleanTitle || numAmount <= 0) return;
+
+        const month = getActiveMonth();
+        const low = cleanTitle.toLowerCase();
+        let targetFolder = null;
+        if (low.includes('такси') || low.includes('бензин') || low.includes('авто') || low.includes('проезд') || low.includes('метро')) {
+          targetFolder = month.folders.find(f => f.label.toLowerCase().includes('транспорт'));
+        } else if (low.includes('аптек') || low.includes('врач') || low.includes('витамин') || low.includes('мед')) {
+          targetFolder = month.folders.find(f => f.label.toLowerCase().includes('здоров'));
+        } else if (low.includes('кофе') || low.includes('еда') || low.includes('продукт') || low.includes('доставк') || low.includes('кафе') || low.includes('обед')) {
+          targetFolder = month.folders.find(f => f.label.toLowerCase().includes('еда'));
+        }
+
+        addExpenseSubItemToMonth(cleanTitle, numAmount, 'Telegram-бот', targetFolder ? targetFolder.id : null, true);
+        saveState();
+        renderAll();
+        showToast(`🤖 Из Telegram: ${cleanTitle} (${formatMoney(numAmount)} ${cur()})`);
+      },
       toast: (msg, type) => showToast(msg, type)
     };
 
@@ -5609,6 +5630,8 @@
       onAuthStateChanged,
       GoogleAuthProvider,
       signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
       signInWithEmailAndPassword,
       createUserWithEmailAndPassword,
       signOut
@@ -5617,7 +5640,9 @@
       getFirestore,
       doc,
       setDoc,
-      onSnapshot
+      onSnapshot,
+      collection,
+      deleteDoc
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -5629,44 +5654,35 @@
       appId: "1:1234567890:web:abcdef123456"
     };
 
-    const modalAuth = document.getElementById('modal-auth');
-    const authHeaderLabel = document.getElementById('auth-header-label');
-    const authHeaderAvatar = document.getElementById('auth-header-avatar');
-    const authStatusDot = document.getElementById('auth-status-dot');
-    const authModalTitle = document.getElementById('auth-modal-title');
-    const authModalSubtitle = document.getElementById('auth-modal-subtitle');
-    const authProfileBox = document.getElementById('auth-profile-box');
-    const authFormsBox = document.getElementById('auth-forms-box');
-    const profileAvatarImg = document.getElementById('profile-avatar-img');
-    const profileAvatarFallback = document.getElementById('profile-avatar-fallback');
-    const profileDisplayName = document.getElementById('profile-display-name');
-    const profileProviderBadge = document.getElementById('profile-provider-badge');
-    const profileLastSync = document.getElementById('profile-last-sync');
-    const profileStatPeriods = document.getElementById('profile-stat-periods');
-    const profileStatReserve = document.getElementById('profile-stat-reserve');
-    const profileStatCurrency = document.getElementById('profile-stat-currency');
-    const authUserEmail = document.getElementById('auth-user-email');
-    const authUserUid = document.getElementById('auth-user-uid');
-    const tabLogin = document.getElementById('tab-auth-login');
-    const tabRegister = document.getElementById('tab-auth-register');
-    const btnSubmitAuth = document.getElementById('btn-submit-email-auth');
+    // Проверка, заменены ли демо-значения Firebase на реальный конфиг из Firebase Console
+    const isDemoFirebaseConfig =
+      !firebaseConfig.apiKey ||
+      firebaseConfig.apiKey.includes("AIzaSyA53c") ||
+      firebaseConfig.projectId === "smart-budget-pro-app" ||
+      firebaseConfig.messagingSenderId === "1234567890";
 
-    let authMode = 'login';
-    let currentUser = null;
-    let unsubSnapshot = null;
-    let pushTimeout = null;
-    let suppressNextRemote = false;
-
-    function openAuthModal() {
-      if (currentUser && window.BudgetAppBridge) {
-        const st = window.BudgetAppBridge.getState();
-        if (st) {
-          profileStatPeriods.textContent = String((st.months || []).length);
-          let resSum = Number(st.initialReserveBase || 0);
-          (st.months || []).forEach(m => { resSum += Number(m.reserveContribution || 0); });
-          profileStatReserve.textContent = resSum.toFixed(2);
-          profileStatCurrency.textContent = st.currency || 'BYN';
-        }
+    function formatAuthError(err) {
+      const code = err?.code || '';
+      if (code === 'auth/api-key-not-valid' || code === 'auth/invalid-api-key' || isDemoFirebaseConfig) {
+        return 'В index.html указан демо-конфиг Firebase! Вставьте свой firebaseConfig из Firebase Console → Project Settings.';
+      }
+      if (code === 'auth/unauthorized-domain') {
+        return `Домен «${location.hostname || location.protocol}» не добавлен в Firebase Console → Authentication → Settings → Authorized domains.`;
+      }
+      if (code === 'auth/operation-not-allowed') {
+        return 'Этот способ входа выключен в Firebase Console → Authentication → Sign-in method.';
+      }
+      if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+        return 'Неверный Email/логин или пароль.';
+      }
+      if (code === 'auth/email-already-in-use') {
+        return 'Этот Email уже зарегистрирован — переключитесь на вкладку «Вход».';
+      }
+      if (code === 'auth/popup-blocked' || code === 'auth/popup-closed-by-user') {
+        return 'Окно входа было закрыто или заблокировано браузером.';
+      }
+      return err?.message || 'Ошибка авторизации. Проверьте настройки Firebase.';
+    }
       }
       modalAuth.classList.remove('hidden');
       modalAuth.classList.add('flex');
@@ -5697,61 +5713,21 @@
       const auth = getAuth(app);
       const db = getFirestore(app);
       const googleProvider = new GoogleAuthProvider();
+      googleProvider.setCustomParameters({ prompt: 'select_account' });
 
-      const updateAuthUI = (user) => {
-        if (user) {
-          const emailStr = user.email || '';
-          const shortName = user.displayName || (emailStr.includes('@') ? emailStr.split('@')[0] : 'Пользователь');
-          const initials = shortName.slice(0, 1).toUpperCase();
-          const isGoogle = (user.providerData || []).some(p => p.providerId === 'google.com');
-
-          authHeaderLabel.textContent = shortName;
-          authStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-          authModalTitle.textContent = 'Профиль и облако';
-          authModalSubtitle.textContent = 'Автоматическая синхронизация между всеми устройствами';
-          authProfileBox.classList.remove('hidden');
-          authFormsBox.classList.add('hidden');
-
-          profileDisplayName.textContent = shortName;
-          profileProviderBadge.textContent = isGoogle ? 'Google' : 'Email';
-          authUserEmail.textContent = emailStr || 'Локальный профиль';
-          authUserUid.textContent = user.uid;
-
-          if (user.photoURL) {
-            authHeaderAvatar.src = user.photoURL;
-            authHeaderAvatar.classList.remove('hidden');
-            authStatusDot.classList.add('hidden');
-            profileAvatarImg.src = user.photoURL;
-            profileAvatarImg.classList.remove('hidden');
-            profileAvatarFallback.classList.add('hidden');
-          } else {
-            authHeaderAvatar.classList.add('hidden');
-            authStatusDot.classList.remove('hidden');
-            profileAvatarImg.classList.add('hidden');
-            profileAvatarFallback.textContent = initials;
-            profileAvatarFallback.classList.remove('hidden');
+      // Обработка возврата после signInWithRedirect (актуально для iPhone PWA и мобильных браузеров)
+      getRedirectResult(auth)
+        .then((result) => {
+          if (result && result.user && window.BudgetAppBridge) {
+            window.BudgetAppBridge.toast('Вход через Google выполнен! Облако активно.');
           }
-        } else {
-          authHeaderLabel.textContent = 'Войти';
-          authHeaderAvatar.classList.add('hidden');
-          authStatusDot.classList.remove('hidden');
-          authStatusDot.className = 'w-2 h-2 rounded-full bg-slate-400';
-          authModalTitle.textContent = 'Вход и синхронизация';
-          authModalSubtitle.textContent = 'Синхронизация бюджета между iPhone (PWA) и ПК в реальном времени';
-          authProfileBox.classList.add('hidden');
-          authFormsBox.classList.remove('hidden');
-        }
-      };
-
-      const pushToCloud = async (st) => {
-        if (!currentUser) return;
-        try {
-          suppressNextRemote = true;
-          const docRef = doc(db, 'users', currentUser.uid, 'budgets', 'main');
-          await setDoc(docRef, {
-            payload: JSON.stringify(st),
-            updatedAt: new Date().toISOString()
-          });
+        })
+        .catch((err) => {
+          console.warn('Redirect auth error:', err);
+          if (window.BudgetAppBridge) {
+            window.BudgetAppBridge.toast(formatAuthError(err), 'error');
+          }
+        });
           profileLastSync.textContent = `Обновлено в ${new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`;
         } catch (err) {
           console.warn('Cloud push error:', err);
@@ -5772,6 +5748,7 @@
         currentUser = user;
         updateAuthUI(user);
         if (unsubSnapshot) { unsubSnapshot(); unsubSnapshot = null; }
+        if (unsubBotInbox) { unsubBotInbox(); unsubBotInbox = null; }
 
         if (user) {
           const docRef = doc(db, 'users', user.uid, 'budgets', 'main');
@@ -5789,17 +5766,78 @@
               pushToCloud(window.BudgetAppBridge.getState());
             }
           });
+
+          // Автоматический приём расходов из Telegram-бота (очередь bot_inbox)
+          const inboxRef = collection(db, 'users', user.uid, 'bot_inbox');
+          unsubBotInbox = onSnapshot(inboxRef, (snap) => {
+            snap.docChanges().forEach(async (change) => {
+              if (change.type === 'added') {
+                const data = change.doc.data();
+                if (data && data.title && Number(data.amount) > 0 && window.BudgetAppBridge && typeof window.BudgetAppBridge.addExpenseFromBot === 'function') {
+                  window.BudgetAppBridge.addExpenseFromBot(data.title, data.amount);
+                }
+                // Удаляем обработанную запись, чтобы не задвоить при следующем запуске
+                try {
+                  await deleteDoc(change.doc.ref);
+                } catch (e) {
+                  console.warn('Не удалось удалить запись из bot_inbox:', e);
+                }
+              }
+            });
+          });
         }
       });
 
       document.getElementById('btn-google-signin').addEventListener('click', async () => {
+        if (isDemoFirebaseConfig) {
+          if (window.BudgetAppBridge) {
+            window.BudgetAppBridge.toast(formatAuthError({ code: 'auth/invalid-api-key' }), 'error');
+          }
+          return;
+        }
         try {
           await signInWithPopup(auth, googleProvider);
           modalAuth.classList.add('hidden');
           modalAuth.classList.remove('flex');
           if (window.BudgetAppBridge) window.BudgetAppBridge.toast('Вход через Google выполнен! Облако активно.');
         } catch (err) {
-          if (window.BudgetAppBridge) window.BudgetAppBridge.toast('Ошибка входа Google: ' + (err.message || ''), 'error');
+          const code = err?.code || '';
+          // Если всплывающее окно заблокировано или не поддерживается — пробуем редирект
+          if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+            try {
+              await signInWithRedirect(auth, googleProvider);
+              return;
+            } catch (redirErr) {
+              if (window.BudgetAppBridge) window.BudgetAppBridge.toast(formatAuthError(redirErr), 'error');
+              return;
+            }
+          }
+          if (window.BudgetAppBridge) window.BudgetAppBridge.toast(formatAuthError(err), 'error');
+        }
+      });
+
+      document.getElementById('form-email-auth').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (isDemoFirebaseConfig) {
+          if (window.BudgetAppBridge) {
+            window.BudgetAppBridge.toast(formatAuthError({ code: 'auth/invalid-api-key' }), 'error');
+          }
+          return;
+        }
+        const rawLogin = document.getElementById('auth-email-input').value.trim();
+        const pwd = document.getElementById('auth-password-input').value;
+        const email = rawLogin.includes('@') ? rawLogin : `${rawLogin.toLowerCase()}@budget.local`;
+        try {
+          if (authMode === 'login') {
+            await signInWithEmailAndPassword(auth, email, pwd);
+          } else {
+            await createUserWithEmailAndPassword(auth, email, pwd);
+          }
+          modalAuth.classList.add('hidden');
+          modalAuth.classList.remove('flex');
+          if (window.BudgetAppBridge) window.BudgetAppBridge.toast('Авторизация успешна! Данные синхронизируются.');
+        } catch (err) {
+          if (window.BudgetAppBridge) window.BudgetAppBridge.toast(formatAuthError(err), 'error');
         }
       });
 

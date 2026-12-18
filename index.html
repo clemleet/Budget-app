@@ -929,49 +929,53 @@
     </div>
   </div>
 
-  <!-- Модальное окно: Управление накопительными целями и блоками экрана -->
-  <div id="modal-widgets-manager" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4 overflow-y-auto">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl fade-in my-auto space-y-4">
+  <!-- Модальное окно: Быстрый ввод траты (+ Трата / + Шаблон) -->
+  <div id="modal-quick-expense" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-2xl fade-in space-y-4">
       <div class="flex items-center justify-between">
         <div>
-          <h3 class="text-base sm:text-lg font-bold text-indigo-500">Накопительные цели и блоки</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Создайте копилку на цель или настройте видимость карточек</p>
+          <h3 class="text-base font-bold text-emerald-500">+ Быстрая трата</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Запишите расход в 1 касание или строкой</p>
         </div>
-        <button id="btn-close-widgets-manager" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+        <button id="btn-close-quick-expense" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       </div>
 
-      <form id="form-create-custom-widget" class="p-3.5 rounded-xl bg-indigo-500/5 border border-indigo-500/20 space-y-2.5 text-xs">
-        <div class="font-bold text-indigo-400">+ Новая накопительная цель / Фонд трат</div>
-        <input id="cw-title" type="text" placeholder="Название цели (например: Отпуск, ТО авто)" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none" required />
-        <div class="grid grid-cols-3 gap-2">
-          <div>
-            <label class="block text-[10px] text-slate-400 mb-1">Цель (<span class="currency-unit">BYN</span>)</label>
-            <input id="cw-goal-target" type="number" step="0.01" min="1" value="1000" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold" />
-          </div>
-          <div>
-            <label class="block text-[10px] text-slate-400 mb-1">Уже есть</label>
-            <input id="cw-goal-current" type="number" step="0.01" min="0" value="0" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold" />
-          </div>
-          <div>
-            <label class="block text-[10px] text-slate-400 mb-1">Срок (мес.)</label>
-            <input id="cw-goal-months" type="number" min="0" max="120" value="6" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold" />
-          </div>
-        </div>
-        <div class="flex items-center justify-between pt-1">
-          <label class="flex items-center gap-2 text-slate-500 cursor-pointer">
-            <input id="cw-goal-link-reserve" type="checkbox" class="rounded accent-indigo-500 w-4 h-4" />
-            <span>Привязать к «Отдельному резерву»</span>
-          </label>
-          <button type="submit" class="px-4 py-2 rounded-xl font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition">Создать цель</button>
-        </div>
+      <form id="form-quick-parser-line" class="flex gap-1.5">
+        <input id="qe-quick-line" type="text" placeholder="Например: кофе 4.50" class="flex-1 px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 focus:border-emerald-500 focus:outline-none" />
+        <button type="submit" class="px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition">Распознать</button>
       </form>
 
-      <div class="space-y-2 text-xs">
-        <div class="font-bold text-slate-500 dark:text-slate-400">Отображение аналитических блоков:</div>
-        <div id="standard-widgets-toggles" class="space-y-1.5 max-h-52 overflow-y-auto custom-scrollbar"></div>
+      <div class="relative flex items-center">
+        <div class="flex-grow border-t border-slate-200 dark:border-slate-800"></div>
+        <span class="flex-shrink mx-2 text-[10px] uppercase text-slate-400">или вручную</span>
+        <div class="flex-grow border-t border-slate-200 dark:border-slate-800"></div>
       </div>
+
+      <form id="form-quick-expense-modal" class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-slate-400 mb-1">Сумма (<span class="currency-unit">BYN</span>)</label>
+            <input id="qe-amount" type="number" step="0.01" min="0.01" placeholder="0.00" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 font-bold text-emerald-500 focus:outline-none" required />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Папка</label>
+            <select id="qe-folder-select" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 font-medium focus:outline-none"></select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Название траты</label>
+          <input id="qe-title" type="text" placeholder="Кофе, такси, продукты..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 focus:border-emerald-500 focus:outline-none" required />
+        </div>
+        <label class="flex items-center gap-2 text-slate-500 cursor-pointer">
+          <input id="qe-is-paid" type="checkbox" checked class="rounded accent-emerald-500 w-4 h-4" />
+          <span>Уже оплачено (совершено)</span>
+        </label>
+        <button type="submit" class="w-full py-2.5 rounded-xl font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">
+          Сохранить трату
+        </button>
+      </form>
     </div>
   </div>
 
@@ -4421,6 +4425,59 @@
           saveState();
           renderAll();
         }
+        return;
+      }
+
+      const upBtn = e.target.closest('[data-move-folder-up]');
+      if (upBtn) {
+        const i = Number(upBtn.getAttribute('data-move-folder-up'));
+        if (i > 0) {
+          [month.folders[i - 1], month.folders[i]] = [month.folders[i], month.folders[i - 1]];
+          saveState();
+          renderAll();
+        }
+        return;
+      }
+
+      const delFolderBtn = e.target.closest('[data-del-folder]');
+      if (delFolderBtn) {
+        const i = Number(delFolderBtn.getAttribute('data-del-folder'));
+        month.folders.splice(i, 1);
+        saveState();
+        renderAll();
+        showToast('Папка удалена', 'info');
+        return;
+      }
+
+      const fMandBtn = e.target.closest('[data-folder-toggle-mand]');
+      if (fMandBtn) {
+        const i = Number(fMandBtn.getAttribute('data-folder-toggle-mand'));
+        month.folders[i].mandatory = !month.folders[i].mandatory;
+        saveState();
+        renderAll();
+        return;
+      }
+
+      const fDoneBtn = e.target.closest('[data-folder-toggle-done]');
+      if (fDoneBtn) {
+        const i = Number(fDoneBtn.getAttribute('data-folder-toggle-done'));
+        const f = month.folders[i];
+        f.completed = !f.completed;
+        f.planned = !f.completed;
+        if (Array.isArray(f.subItems)) {
+          f.subItems.forEach(s => { s.completed = f.completed; s.planned = !f.completed; });
+        }
+        saveState();
+        renderAll();
+        return;
+      }
+
+      const fCarryBtn = e.target.closest('[data-folder-toggle-carry]');
+      if (fCarryBtn) {
+        const i = Number(fCarryBtn.getAttribute('data-folder-toggle-carry'));
+        month.folders[i].carryForward = !month.folders[i].carryForward;
+        saveState();
+        renderAll();
         return;
       }
 

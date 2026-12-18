@@ -631,55 +631,46 @@
         </div>
       </div>
 
-      <!-- 4. Сверка остатка с банком (Мульти-кошельки: Карта + Наличные) -->
+      <!-- 4. Финансовый навигатор «Свободно до ЗП» + Подписки -->
       <div data-widget-id="bankReconciliation" class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-cyan-500/30 shadow-sm flex flex-col justify-between gap-3 min-w-0">
-        <div>
-          <div class="flex items-center justify-between mb-2">
+        <!-- Часть 1: Навигатор «Свободно до ЗП» -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-1.5">
             <h3 class="text-sm font-bold flex items-center gap-1.5 text-cyan-600 dark:text-cyan-400 truncate">
-              <span>🏦 Сверка с банком</span>
+              <span>🎯 До ЗП (Лимит)</span>
             </h3>
-            <span id="bank-recon-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-400 shrink-0">Не сверено</span>
+            <span id="nav-days-left-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-400 shrink-0">0 дн.</span>
           </div>
 
-          <div class="space-y-2 text-xs">
-            <div class="p-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800 space-y-1">
-              <div class="flex justify-between text-[11px]">
-                <span class="text-slate-400">Полученный остаток:</span>
-                <strong id="recon-surplus-val" class="text-emerald-500 sensitive-val">0.00</strong>
-              </div>
-              <div class="flex justify-between text-[11px]">
-                <span class="text-slate-400">+ Плановые (на счёте):</span>
-                <strong id="recon-planned-val" class="text-sky-400 sensitive-val">0.00</strong>
-              </div>
-              <div class="flex justify-between text-xs pt-1 border-t border-slate-200/60 dark:border-slate-800">
-                <span class="font-semibold text-slate-600 dark:text-slate-300">Ожидается всего:</span>
-                <strong id="recon-expected-bank" class="text-cyan-500 font-extrabold sensitive-val">0.00</strong>
-              </div>
+          <div class="grid grid-cols-2 gap-1.5 text-xs">
+            <div class="p-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800">
+              <span class="block text-[10px] text-slate-400">Можно в день</span>
+              <strong id="nav-daily-limit" class="text-sm font-extrabold text-emerald-500 sensitive-val">0.00</strong>
             </div>
+            <div class="p-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800">
+              <span class="block text-[10px] text-slate-400">Можно в неделю</span>
+              <strong id="nav-weekly-limit" class="text-sm font-extrabold text-cyan-400 sensitive-val">0.00</strong>
+            </div>
+          </div>
 
-            <div class="grid grid-cols-2 gap-1.5">
-              <div>
-                <label class="block text-[10px] text-slate-400 mb-0.5">Карта (<span class="currency-unit">BYN</span>):</label>
-                <input id="input-bank-actual-balance" type="number" step="0.01" placeholder="На карте" class="w-full px-2 py-1 rounded-lg text-xs font-bold bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 focus:border-cyan-500 focus:outline-none sensitive-val" />
-              </div>
-              <div>
-                <label class="block text-[10px] text-slate-400 mb-0.5">Наличные (<span class="currency-unit">BYN</span>):</label>
-                <input id="input-cash-actual-balance" type="number" step="0.01" placeholder="0.00" class="w-full px-2 py-1 rounded-lg text-xs font-bold bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 focus:border-cyan-500 focus:outline-none sensitive-val" />
-              </div>
-            </div>
-
-            <div class="flex items-center justify-between gap-1.5">
-              <div id="bank-recon-result" class="text-[11px] leading-snug text-slate-500 dark:text-slate-400 flex-1">
-                Введите остаток на карте и наличных.
-              </div>
-              <button id="btn-fix-bank-diff" type="button" class="hidden px-2.5 py-1 rounded-lg text-[10px] font-bold bg-cyan-600 hover:bg-cyan-500 text-white shrink-0">
-                Выровнять
-              </button>
-            </div>
+          <div class="flex items-center gap-1.5 text-[11px]">
+            <input id="input-nav-whatif" type="number" step="0.01" min="0" placeholder="Если куплю за..." class="flex-1 min-w-0 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 focus:border-cyan-500 focus:outline-none text-xs" />
+            <span id="nav-whatif-result" class="text-[10px] font-bold text-slate-400 shrink-0">лимит/день</span>
           </div>
         </div>
-        <div class="text-[10px] text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800">
-          Складывает карту и наличные, не вычитая плановые траты.
+
+        <!-- Часть 2: Подписки и регулярные списания -->
+        <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-2">
+          <div class="flex items-center justify-between gap-1.5">
+            <h4 class="text-xs font-bold flex items-center gap-1.5 text-purple-400 truncate">
+              <span>🔄 Подписки</span>
+            </h4>
+            <span id="subs-widget-total" class="text-[11px] font-extrabold text-purple-400 sensitive-val">0.00/мес</span>
+          </div>
+          <div id="subs-widget-list" class="space-y-1.5 max-h-28 overflow-y-auto custom-scrollbar text-[11px]"></div>
+          <div id="subs-widget-yearly" class="text-[10px] text-slate-400">
+            В год: 0.00 BYN
+          </div>
         </div>
       </div>
     </section>
@@ -1567,7 +1558,7 @@
       { id: 'creditSnowball', label: 'Лесенка погашения кредитов (Снежный ком)' },
       { id: 'aiInsights', label: 'Умный анализ оптимизации бюджета' },
       { id: 'purchaseAnalyzer', label: 'ИИ-анализатор расхода / кредита' },
-      { id: 'bankReconciliation', label: 'Сверка остатка с банком (Карта + Наличные)' },
+      { id: 'bankReconciliation', label: 'Навигатор «До ЗП» и Подписки' },
       { id: 'extraIncome', label: 'Дополнительные доходы' },
       { id: 'borrowedDebts', label: 'Взял в долг / Дал в долг' },
       { id: 'donutChart', label: 'Кольцевая диаграмма бюджета' },
@@ -2410,7 +2401,7 @@
       renderHealthIndexAndMoM(month, monthIdx);
       renderBurnDown(totalIncome, sumCompleted, surplus, periodStats);
       renderCreditSnowball(month, surplus);
-      renderBankReconciliation(receivedIncomeNow, sumCompleted, monthlyReserveContrib, sumPlanned, isPartialSalary, totalSalaryPlan - receivedSalaryNow);
+      renderSmartNavigatorAndSubs(month, surplus, periodStats);
       renderAIInsights({
         month,
         periodStats,
@@ -2583,96 +2574,124 @@
         }
       });
 
-      countBadge.textContent = `${loans.length} активн.`;
-
-      if (loans.length === 0) {
-        container.innerHTML = `<div class="p-3 rounded-xl bg-emerald-500/10 text-emerald-500 font-semibold">Активных кредитов и рассрочек нет — весь поток свободен!</div>`;
-        return;
-      }
-
-      loans.sort((a, b) => a.monthly - b.monthly);
-      const smallest = loans[0];
-      const nextLoan = loans[1];
-      const totalMonthlyLoans = loans.reduce((s, l) => s + l.monthly, 0);
-
-      container.innerHTML = `
-        <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20">
-          <div class="font-bold text-amber-500 mb-0.5">1-й шаг: «${smallest.name}» (${formatMoney(smallest.monthly)} ${cur()}/мес)</div>
-          <p class="text-[11px] leading-relaxed">
-            После закрытия самой лёгкой рассрочки ваш свободный денежный поток вырастет на <strong>+${formatMoney(smallest.monthly)} ${cur()}/мес</strong>${nextLoan ? `, и платёж по «${nextLoan.name}» (${formatMoney(nextLoan.monthly)} ${cur()}) закроется в 1.5–2 раза быстрее.` : '.'}
-          </p>
-        </div>
-        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1">
-          <span>Общая кредитная нагрузка: <strong>${formatMoney(totalMonthlyLoans)} ${cur()}/мес</strong></span>
-          ${surplus > 100 ? `<span class="text-emerald-500 font-bold">Можно ускорить досрочно на +${formatMoney(surplus * 0.2)} ${cur()}</span>` : ''}
-        </div>
-      `;
-    }
-
-    function renderBankReconciliation(receivedIncomeNow, sumCompleted, monthlyReserveContrib, sumPlanned, isPartialSalary = false, unpaidSalaryPart = 0) {
-      // Чистый фактический остаток = реально полученные деньги - реально оплаченные траты - резерв
-      const actualFreeCash = receivedIncomeNow - sumCompleted - monthlyReserveContrib;
-      // Ожидается на счёте = фактический остаток (плановые траты ещё не списаны, они остаются на карте)
-      const expectedBank = Math.max(0, actualFreeCash);
-
-      const reconSurplusEl = document.getElementById('recon-surplus-val');
-      reconSurplusEl.textContent = `${formatMoney(actualFreeCash)} ${cur()}`;
-      reconSurplusEl.className = actualFreeCash < 0
-        ? 'text-rose-500 font-bold sensitive-val'
-        : 'text-emerald-500 sensitive-val';
-      document.getElementById('recon-planned-val').textContent = `${formatMoney(sumPlanned)} ${cur()}`;
-      document.getElementById('recon-expected-bank').textContent = `${formatMoney(expectedBank)} ${cur()}`;
-
-      const cardInput = document.getElementById('input-bank-actual-balance');
-      const cashInput = document.getElementById('input-cash-actual-balance');
-      const badge = document.getElementById('bank-recon-status-badge');
-      const resEl = document.getElementById('bank-recon-result');
-      const fixBtn = document.getElementById('btn-fix-bank-diff');
-
-      const rawCard = cardInput.value.trim();
-      const rawCash = cashInput.value.trim();
-      if (rawCard === '' && rawCash === '') {
-        badge.textContent = 'Не сверено';
-        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-400 shrink-0';
-        if (actualFreeCash < 0) {
-          resEl.innerHTML = `<span class="text-rose-400 font-semibold">Оплаченные расходы превышают полученный доход на ${formatMoney(Math.abs(actualFreeCash))} ${cur()}.</span> Проверьте «Уже на карте» в карточке дохода.`;
+      if (countBadge) countBadge.textContent = `${loans.length} кредитов`;
+      if (container) {
+        if (loans.length === 0) {
+          container.innerHTML = '<div class="text-slate-400 text-center py-2">Активных кредитов и рассрочек нет</div>';
         } else {
-          resEl.textContent = isPartialSalary
-            ? `Учтена только полученная часть ЗП (ожидается ещё ${formatMoney(unpaidSalaryPart)} ${cur()}). Введите остаток карты.`
-            : 'Введите остаток на карте и наличных — система проверит расхождение.';
+          loans.sort((a, b) => {
+            if (a.remDebt > 0 && b.remDebt > 0) return a.remDebt - b.remDebt;
+            return a.monthly - b.monthly;
+          });
+          container.innerHTML = loans.slice(0, 4).map((l, i) => `
+            <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-amber-500/5 border border-amber-500/20">
+              <div class="min-w-0 truncate">
+                <strong class="text-amber-500 mr-1">#${i + 1}</strong>
+                <span class="font-semibold">${l.name}</span>
+                ${l.remMonths > 0 ? `<span class="text-[10px] text-slate-400 ml-1">(${l.remMonths} мес.)</span>` : ''}
+              </div>
+              <div class="text-right shrink-0 sensitive-val">
+                <strong class="text-slate-800 dark:text-white">${formatMoney(l.monthly)} ${cur()}/мес</strong>
+                ${l.remDebt > 0 ? `<span class="block text-[10px] text-slate-400">ост. ${formatMoney(l.remDebt)}</span>` : ''}
+              </div>
+            </div>
+          `).join('');
         }
-        fixBtn.classList.add('hidden');
-        lastBankDiffAmount = 0;
-        return;
-      }
-
-      const actualTotal = (parseFloat(rawCard) || 0) + (parseFloat(rawCash) || 0);
-      const diff = Number((actualTotal - expectedBank).toFixed(2));
-      lastBankDiffAmount = diff;
-
-      if (Math.abs(diff) <= 0.05) {
-        badge.textContent = '✓ Сходится';
-        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-500 shrink-0';
-        resEl.innerHTML = `<span class="text-emerald-500 font-semibold">Идеально!</span> Карта + наличные (${formatMoney(actualTotal)} ${cur()}) совпадают с расчётом.`;
-        fixBtn.classList.add('hidden');
-      } else if (diff < 0) {
-        const missing = Math.abs(diff);
-        badge.textContent = `−${formatMoney(missing)}`;
-        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-500 shrink-0';
-        resEl.innerHTML = `<span class="text-rose-400 font-semibold">Неучтённый расход ${formatMoney(missing)} ${cur()}</span>.`;
-        fixBtn.textContent = 'В расход';
-        fixBtn.classList.remove('hidden');
-      } else {
-        badge.textContent = `+${formatMoney(diff)}`;
-        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-400 shrink-0';
-        resEl.innerHTML = `<span class="text-sky-400 font-semibold">Неучтённый приход +${formatMoney(diff)} ${cur()}</span>.`;
-        fixBtn.textContent = 'В доход';
-        fixBtn.classList.remove('hidden');
       }
     }
 
-    onSafe('input-bank-actual-balance', 'input', () => renderAll());
-    onSafe('input-cash-actual-balance', 'input', () => renderAll());
+    function renderSmartNavigatorAndSubs(month, surplus, periodStats) {
+      const daysLeft = Math.max(1, Number(periodStats.daysLeft || 1));
+      const dailyLimit = Math.max(0, surplus / daysLeft);
+      const weeklyLimit = dailyLimit * Math.min(7, daysLeft);
+
+      const daysBadge = document.getElementById('nav-days-left-badge');
+      const dailyEl = document.getElementById('nav-daily-limit');
+      const weeklyEl = document.getElementById('nav-weekly-limit');
+      const whatIfInput = document.getElementById('input-nav-whatif');
+      const whatIfRes = document.getElementById('nav-whatif-result');
+
+      if (daysBadge) daysBadge.textContent = `${daysLeft} дн.`;
+      if (dailyEl) {
+        dailyEl.textContent = `${formatMoney(dailyLimit)} ${cur()}`;
+        dailyEl.className = surplus >= 0
+          ? 'text-sm font-extrabold text-emerald-500 sensitive-val'
+          : 'text-sm font-extrabold text-rose-500 sensitive-val';
+      }
+      if (weeklyEl) weeklyEl.textContent = `${formatMoney(weeklyLimit)} ${cur()}`;
+
+      if (whatIfInput && whatIfRes) {
+        const hypo = parseFloat(whatIfInput.value) || 0;
+        if (hypo > 0) {
+          const newDaily = (surplus - hypo) / daysLeft;
+          whatIfRes.textContent = `→ ${formatMoney(newDaily)}/д`;
+          whatIfRes.className = newDaily >= 0
+            ? 'text-[11px] font-bold text-cyan-400 shrink-0 sensitive-val'
+            : 'text-[11px] font-bold text-rose-500 shrink-0 sensitive-val';
+        } else {
+          whatIfRes.textContent = 'лимит/день';
+          whatIfRes.className = 'text-[10px] font-bold text-slate-400 shrink-0';
+        }
+      }
+
+      // Блок подписок и регулярных списаний
+      const listEl = document.getElementById('subs-widget-list');
+      const totalEl = document.getElementById('subs-widget-total');
+      const yearlyEl = document.getElementById('subs-widget-yearly');
+      if (!listEl) return;
+
+      const subs = (month.folders || [])
+        .map((f, fIdx) => ({ f, fIdx }))
+        .filter(({ f }) => f.folderType === 'subscription');
+
+      const activeMonthly = subs
+        .filter(({ f }) => f.enabled)
+        .reduce((s, { f }) => s + getFolderTotal(f), 0);
+
+      if (totalEl) totalEl.textContent = `${formatMoney(activeMonthly)} ${cur()}/мес`;
+      if (yearlyEl) yearlyEl.textContent = `Активные в год: ${formatMoney(activeMonthly * 12)} ${cur()}`;
+
+      if (subs.length === 0) {
+        listEl.innerHTML = '<div class="text-slate-400 text-center py-2">Добавьте «+ Подписка» в списке папок</div>';
+        return;
+      }
+
+      listEl.innerHTML = subs.map(({ f, fIdx }) => {
+        const amt = getFolderTotal(f);
+        const day = Number(f.subMeta?.billingDay || 15);
+        return `
+          <div class="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg border ${f.enabled ? 'bg-purple-500/5 border-purple-500/20' : 'bg-slate-100/50 dark:bg-slate-850/40 border-slate-200 dark:border-slate-800 opacity-60'}">
+            <div class="min-w-0 truncate">
+              <div class="font-semibold truncate ${f.enabled ? '' : 'line-through'}">${f.label}</div>
+              <div class="text-[10px] text-slate-400">${day}-го · ${formatMoney(amt)} ${cur()}</div>
+            </div>
+            <button type="button" data-sub-widget-toggle="${fIdx}" class="px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${f.enabled ? 'bg-amber-500/15 text-amber-500 hover:bg-amber-500/25' : 'bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500/25'}">
+              ${f.enabled ? 'Пауза' : 'Вкл.'}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    onSafe('input-nav-whatif', 'input', () => renderAll());
+
+    onSafe('subs-widget-list', 'click', (e) => {
+      const btn = e.target.closest('[data-sub-widget-toggle]');
+      if (!btn) return;
+      const fIdx = Number(btn.getAttribute('data-sub-widget-toggle'));
+      const month = getActiveMonth();
+      const folder = month.folders[fIdx];
+      if (!folder) return;
+      folder.enabled = !folder.enabled;
+      saveState();
+      renderAll();
+      showToast(
+        folder.enabled
+          ? `Подписка «${folder.label}» снова активна`
+          : `Пауза: «${folder.label}» — экономия +${formatMoney(getFolderTotal(folder) * 12)} ${cur()}/год`,
+        'info'
+      );
+    });
 
     onSafe('btn-toggle-salary-partial', 'click', () => {
       const month = getActiveMonth();

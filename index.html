@@ -732,27 +732,27 @@
             <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800">
               <div class="flex items-center justify-between mb-1">
                 <label data-i18n="lunchShiftsLabel" class="text-[11px] text-slate-400">Смен в периоде</label>
-                <button type="button" id="btn-sync-lunch-shifts" title="Подтянуть количество отмеченных смен из календаря" class="text-[10px] font-bold text-emerald-500 hover:underline">↻ Календарь</button>
+                <button id="btn-sync-lunch-shifts" type="button" class="text-[10px] font-bold text-emerald-500 hover:underline">↻ Календарь</button>
               </div>
-              <input id="input-lunch-shifts" type="number" min="1" max="31" value="22" class="w-full px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold text-sm focus:border-rose-500 focus:outline-none" />
+              <input id="input-lunch-shifts" type="number" min="1" max="31" value="22" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold focus:outline-none" />
             </div>
             <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800">
               <div class="flex items-center justify-between mb-1">
-                <label data-i18n="lunchBudgetLabel" class="text-[11px] text-slate-400">Котёл (<span class="currency-unit">BYN</span>)</label>
+                <label data-i18n="lunchBudgetLabel" class="text-[11px] text-slate-400">Котёл</label>
                 <button id="btn-apply-ai-lunch" type="button" class="text-[10px] font-bold text-indigo-400 hover:underline">ИИ-норма</button>
               </div>
-              <input id="input-lunch-budget" type="number" step="0.01" min="0" value="0" class="w-full px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold text-sm text-rose-500 focus:border-rose-500 focus:outline-none sensitive-val" />
+              <input id="input-lunch-budget" type="number" step="0.01" min="0" value="0.00" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold text-rose-500 focus:outline-none sensitive-val" />
             </div>
           </div>
 
-          <div class="p-3 rounded-xl bg-rose-500/5 border border-rose-500/20 mb-3 text-xs space-y-2">
+          <div class="mb-3 p-3 rounded-xl bg-rose-500/5 border border-rose-500/20 text-xs space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-1.5">
-              <span class="font-bold text-rose-400">🍱 ИИ-подбор обеда на смену</span>
+              <span class="font-bold text-rose-400 flex items-center gap-1">🍱 ИИ-подбор обеда на смену</span>
               <div class="flex items-center gap-1 bg-white dark:bg-slate-900 p-0.5 rounded-lg border border-slate-200 dark:border-slate-800 text-[10px] font-bold">
                 <button type="button" data-satiety-pref="auto" class="px-1.5 py-0.5 rounded bg-rose-500 text-white">Авто</button>
-                <button type="button" data-satiety-pref="1" class="px-1.5 py-0.5 rounded text-slate-400">1🍲</button>
-                <button type="button" data-satiety-pref="2" class="px-1.5 py-0.5 rounded text-slate-400">2🍱</button>
-                <button type="button" data-satiety-pref="3" class="px-1.5 py-0.5 rounded text-slate-400">3🥩</button>
+                <button type="button" data-satiety-pref="1" class="px-1.5 py-0.5 rounded text-slate-400 hover:text-rose-400">1🍲</button>
+                <button type="button" data-satiety-pref="2" class="px-1.5 py-0.5 rounded text-slate-400 hover:text-rose-400">2🍱</button>
+                <button type="button" data-satiety-pref="3" class="px-1.5 py-0.5 rounded text-slate-400 hover:text-rose-400">3🥩</button>
               </div>
             </div>
             <p id="lunch-ai-recommendation" class="text-slate-600 dark:text-slate-300 leading-relaxed"></p>
@@ -993,6 +993,19 @@
         </button>
       </div>
 
+      <!-- Вкладки окна графика кредитов -->
+      <div class="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-850 text-xs font-bold">
+        <button type="button" id="tab-cs-schedule" class="flex-1 py-1.5 px-3 rounded-lg bg-white dark:bg-slate-900 text-amber-500 shadow-xs transition">
+          📅 График и досрочно
+        </button>
+        <button type="button" id="tab-cs-const-sim" class="flex-1 py-1.5 px-3 rounded-lg text-slate-400 hover:text-indigo-400 transition">
+          🧮 Постоянный платёж X
+        </button>
+      </div>
+
+      <!-- Вкладка 1: Основной график -->
+      <div id="cs-tab-panel-schedule" class="space-y-4">
+
       <!-- Симулятор досрочного погашения по правилам банков РБ -->
       <div class="p-3.5 rounded-xl bg-indigo-500/5 border border-indigo-500/25 text-xs space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1095,99 +1108,61 @@
           Готово
         </button>
       </div>
-    </div>
-  </div>
-
-  <!-- Модальное окно: Быстрый ввод расхода в 1 касание + Быстрый парсер 1 строкой -->
-  <div id="modal-quick-expense" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl fade-in space-y-3">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base sm:text-lg font-bold text-emerald-500">⚡ Быстрый расход в 1 касание</h3>
-        <button id="btn-close-quick-expense" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
       </div>
 
-      <form id="form-quick-parser-line" class="p-2.5 rounded-xl bg-emerald-500/5 border border-emerald-500/20 flex gap-1.5">
-        <input id="qe-quick-line" type="text" placeholder="Одной строкой: кофе 4.50 или такси 12.80" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-emerald-500 focus:outline-none" />
-        <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shrink-0">Распознать</button>
-      </form>
+      <!-- Вкладка 2: Симулятор постоянного платежа X (на основе текущего графика) -->
+      <div id="cs-tab-panel-const-sim" class="hidden space-y-3 text-xs">
+        <div class="p-3.5 rounded-xl bg-indigo-500/5 border border-indigo-500/25 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-indigo-400">🧮 Пересчёт при фиксированном платеже X / мес</span>
+            <span id="cs-const-detected-rate" class="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-500 font-bold text-[11px]">Ставка: 0.0% годовых</span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">
+            Процентная ставка вычисляется автоматически по текущему графику (месяцы с <strong>0%</strong> / льготным периодом не учитываются).
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-1">Платить каждый месяц (<span class="currency-unit">BYN</span>)</label>
+              <input id="cs-const-payment" type="number" step="0.01" min="1" placeholder="Например: 350.00" class="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-extrabold text-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-1">Расчётная ставка (% год.)</label>
+              <input id="cs-const-rate-override" type="number" step="0.1" min="0" max="200" class="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold focus:outline-none" />
+            </div>
+            <button type="button" id="btn-cs-const-recalc" class="py-2 px-3 rounded-lg font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition">
+              Рассчитать
+            </button>
+          </div>
+        </div>
 
-      <form id="form-quick-expense-modal" class="space-y-3 text-xs sm:text-sm">
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Сумма (<span class="currency-unit">BYN</span>)</label>
-          <input id="qe-amount" type="number" step="0.01" min="0.01" placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl text-lg font-extrabold bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 text-emerald-500 focus:border-emerald-500 focus:outline-none" required />
+        <div id="cs-const-result-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800">
+            <span class="text-slate-400 block text-[10px]">Осталось по графику</span>
+            <strong id="cs-const-old-months" class="text-sm font-extrabold text-slate-700 dark:text-slate-200">0 мес.</strong>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800">
+            <span class="text-slate-400 block text-[10px]">Закроется за (при X)</span>
+            <strong id="cs-const-new-months" class="text-sm font-extrabold text-emerald-500">0 мес.</strong>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800">
+            <span class="text-slate-400 block text-[10px]">Выгода по сроку</span>
+            <strong id="cs-const-saved-months" class="text-sm font-extrabold text-indigo-400">−0 мес.</strong>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800">
+            <span class="text-slate-400 block text-[10px]">Экономия %</span>
+            <strong id="cs-const-saved-interest" class="text-sm font-extrabold text-teal-500 sensitive-val">0.00</strong>
+          </div>
         </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">На что потратили</label>
-          <input id="qe-title" type="text" placeholder="Например: Кофе, Такси, Продукты" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 focus:border-emerald-500 focus:outline-none" required />
+
+        <div id="cs-const-summary-text" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+          Укажите желаемый ежемесячный платёж X, чтобы увидеть срок закрытия и экономию на процентах.
         </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Папка расхода</label>
-          <select id="qe-folder-select" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 font-semibold focus:outline-none"></select>
-        </div>
-        <div class="flex items-center justify-between pt-1">
-          <label class="flex items-center gap-2 text-xs text-slate-500 cursor-pointer">
-            <input id="qe-is-paid" type="checkbox" checked class="rounded accent-emerald-500 w-4 h-4" />
-            <span>Сразу отметить как «Оплачено»</span>
-          </label>
-          <button type="submit" class="px-5 py-2.5 rounded-xl font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">
-            Записать трату
+
+        <div class="flex justify-end">
+          <button type="button" id="btn-cs-const-close" class="px-4 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">
+            Готово
           </button>
         </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Модальное окно: Мастер «Завершить период → Новый» -->
-  <div id="modal-close-period" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl fade-in space-y-4">
-      <div>
-        <h3 class="text-lg font-bold text-indigo-500">Завершить период и перенести остаток</h3>
-        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Перенос остатка в Доп. доходы следующего периода или в Резерв</p>
-      </div>
-
-      <div class="space-y-2.5 text-xs">
-        <div id="cp-target-existing-wrap" class="hidden">
-          <label class="block text-slate-400 mb-1">Куда перенести данные</label>
-          <select id="cp-target-period-select" class="w-full px-3 py-2 rounded-xl font-bold bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 focus:outline-none"></select>
-        </div>
-
-        <div id="cp-new-name-wrap">
-          <label class="block text-slate-400 mb-1">Название следующего расчётного периода</label>
-          <input id="cp-new-name" type="text" class="w-full px-3 py-2 rounded-xl font-bold bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 focus:outline-none" />
-        </div>
-
-        <div class="p-2.5 rounded-xl bg-emerald-500/5 border border-emerald-500/25 space-y-1.5">
-          <label class="block font-bold text-emerald-500">Куда направить свободный остаток текущего периода?</label>
-          <span id="cp-surplus-preview" class="text-[11px] text-slate-400 block">Расчёт свободного остатка...</span>
-          <select id="cp-surplus-destination" class="w-full px-2.5 py-1.5 rounded-lg font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
-            <option value="extra_income">💰 В «Доп. доходы» следующего периода (для бюджета)</option>
-            <option value="reserve">🛡️ В «Отдельный резерв» (в накопления)</option>
-            <option value="none">Не переносить остаток</option>
-          </select>
-        </div>
-
-        <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-amber-500/5 border border-amber-500/20 cursor-pointer">
-          <input id="cp-decrement-credits" type="checkbox" checked class="mt-0.5 w-4 h-4 rounded accent-amber-500" />
-          <div>
-            <span class="font-bold text-amber-500 block">Уменьшить остаток долга по кредитам на 1 платёж</span>
-            <span class="text-[11px] text-slate-400">Автоматически обновит остаток тела кредита</span>
-          </div>
-        </label>
-
-        <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800 text-[11px] text-slate-400">
-          ✓ Если следующий период уже создан заранее — остаток зачислится прямо в его «Доп. доходы» без дублирования вкладки.
-        </div>
-      </div>
-
-      <div class="flex gap-2.5">
-        <button id="btn-confirm-close-period" type="button" class="flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition">
-          Завершить и перенести
-        </button>
-        <button id="btn-cancel-close-period" type="button" class="py-2.5 px-4 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
-          Отмена
-        </button>
       </div>
     </div>
   </div>
@@ -3280,6 +3255,130 @@
     // === ДЕТАЛЬНЫЙ ГРАФИК ПЛАТЕЖЕЙ ПО КРЕДИТУ ===
     const modalCreditSchedule = document.getElementById('modal-credit-schedule');
 
+    function switchCreditScheduleTab(tab) {
+      const isConst = tab === 'const';
+      const tabSched = document.getElementById('tab-cs-schedule');
+      const tabConst = document.getElementById('tab-cs-const-sim');
+      const pSched = document.getElementById('cs-tab-panel-schedule');
+      const pConst = document.getElementById('cs-tab-panel-const-sim');
+      if (!tabSched || !tabConst || !pSched || !pConst) return;
+      tabSched.className = !isConst
+        ? 'flex-1 py-1.5 px-3 rounded-lg bg-white dark:bg-slate-900 text-amber-500 shadow-xs transition'
+        : 'flex-1 py-1.5 px-3 rounded-lg text-slate-400 hover:text-amber-400 transition';
+      tabConst.className = isConst
+        ? 'flex-1 py-1.5 px-3 rounded-lg bg-white dark:bg-slate-900 text-indigo-400 shadow-xs transition'
+        : 'flex-1 py-1.5 px-3 rounded-lg text-slate-400 hover:text-indigo-400 transition';
+      pSched.classList.toggle('hidden', isConst);
+      pConst.classList.toggle('hidden', !isConst);
+      if (isConst) {
+        initConstPaymentSimulator();
+      }
+    }
+
+    onSafe('tab-cs-schedule', 'click', () => switchCreditScheduleTab('schedule'));
+    onSafe('tab-cs-const-sim', 'click', () => switchCreditScheduleTab('const'));
+    onSafe('btn-cs-const-close', 'click', () => {
+      modalCreditSchedule.classList.add('hidden');
+      modalCreditSchedule.classList.remove('flex');
+      activeCreditScheduleTarget = null;
+      renderAll();
+    });
+
+    function detectAnnualRateIgnoringGrace(schedule) {
+      const unpaid = (schedule || []).filter(r => !r.paid);
+      const nonGraceRows = unpaid.filter(r => Number(r.interest || 0) > 0);
+      if (nonGraceRows.length === 0) return 0;
+
+      // Считаем остаток основного долга на момент каждой не-льготной строки
+      let totalRemPrin = unpaid.reduce((s, r) => s + Number(r.principal !== undefined ? r.principal : r.amount || 0), 0);
+      const monthlyRates = [];
+      for (const row of unpaid) {
+        const prin = Number(row.principal !== undefined ? row.principal : row.amount || 0);
+        const intr = Number(row.interest || 0);
+        if (intr > 0 && totalRemPrin > 0.01) {
+          monthlyRates.push(intr / totalRemPrin);
+        }
+        totalRemPrin = Math.max(0, totalRemPrin - prin);
+      }
+      if (monthlyRates.length === 0) return 0;
+      const avgMonthlyRate = monthlyRates.reduce((a, b) => a + b, 0) / monthlyRates.length;
+      return Math.max(0, Number((avgMonthlyRate * 12 * 100).toFixed(2)));
+    }
+
+    function initConstPaymentSimulator() {
+      const holder = getScheduleHolderObj();
+      if (!holder) return;
+      const detectedRate = detectAnnualRateIgnoringGrace(holder.schedule);
+      const badge = document.getElementById('cs-const-detected-rate');
+      const rateInput = document.getElementById('cs-const-rate-override');
+      const payInput = document.getElementById('cs-const-payment');
+      if (badge) badge.textContent = `Ставка: ${detectedRate.toFixed(2)}% год.`;
+      if (rateInput) rateInput.value = detectedRate.toFixed(2);
+      const unpaid = (holder.schedule || []).filter(r => !r.paid);
+      if (payInput && !payInput.value && unpaid.length > 0) {
+        payInput.value = Number(unpaid[0].amount || 0).toFixed(2);
+      }
+      runConstPaymentSimulator();
+    }
+
+    function runConstPaymentSimulator() {
+      const holder = getScheduleHolderObj();
+      if (!holder) return;
+      const unpaid = (holder.schedule || []).filter(r => !r.paid);
+      const oldMonths = unpaid.length;
+      const oldRemPrincipal = unpaid.reduce((s, r) => s + Number(r.principal !== undefined ? r.principal : r.amount || 0), 0);
+      const oldRemInterest = unpaid.reduce((s, r) => s + Number(r.interest || 0), 0);
+
+      const payX = Math.max(0, parseFloat(document.getElementById('cs-const-payment')?.value) || 0);
+      const annualRate = Math.max(0, parseFloat(document.getElementById('cs-const-rate-override')?.value) || 0);
+      const mRate = (annualRate / 100) / 12;
+
+      document.getElementById('cs-const-old-months').textContent = `${oldMonths} мес.`;
+      const summaryEl = document.getElementById('cs-const-summary-text');
+
+      if (oldMonths === 0 || oldRemPrincipal <= 0.01) {
+        summaryEl.textContent = 'По текущему графику нет неоплаченных платежей.';
+        return;
+      }
+      if (payX <= 0) {
+        summaryEl.textContent = 'Введите положительную сумму ежемесячного платежа X.';
+        return;
+      }
+
+      const firstMonthInterest = oldRemPrincipal * mRate;
+      if (payX <= firstMonthInterest + 0.01 && mRate > 0) {
+        document.getElementById('cs-const-new-months').textContent = '∞';
+        document.getElementById('cs-const-saved-months').textContent = '—';
+        document.getElementById('cs-const-saved-interest').textContent = `0.00 ${cur()}`;
+        summaryEl.innerHTML = `<span class="text-rose-500 font-bold">Платёж ${formatMoney(payX)} ${cur()} меньше или равен процентам за месяц (${formatMoney(firstMonthInterest)} ${cur()}).</span> Кредит не закроется — увеличьте сумму X.`;
+        return;
+      }
+
+      let balance = oldRemPrincipal;
+      let newMonths = 0;
+      let newTotalInterest = 0;
+      while (balance > 0.01 && newMonths < 600) {
+        const intr = balance * mRate;
+        let prin = payX - intr;
+        if (prin >= balance) prin = balance;
+        newTotalInterest += intr;
+        balance = Math.max(0, balance - prin);
+        newMonths++;
+      }
+
+      const savedMonths = Math.max(0, oldMonths - newMonths);
+      const savedInterest = Math.max(0, oldRemInterest - newTotalInterest);
+
+      document.getElementById('cs-const-new-months').textContent = `${newMonths} мес.`;
+      document.getElementById('cs-const-saved-months').textContent = savedMonths > 0 ? `−${savedMonths} мес.` : '0 мес.';
+      document.getElementById('cs-const-saved-interest').textContent = `${formatMoney(savedInterest)} ${cur()}`;
+      summaryEl.innerHTML = `При остатке долга <strong>${formatMoney(oldRemPrincipal)} ${cur()}</strong> и ставке <strong>${annualRate.toFixed(2)}% годовых</strong> (без учёта льготных 0% месяцев), внося <strong>${formatMoney(payX)} ${cur()}/мес</strong>, вы закроете кредит за <strong>${newMonths} мес.</strong> вместо ${oldMonths} мес. (быстрее на <strong>${savedMonths} мес.</strong>) и сэкономите <strong>${formatMoney(savedInterest)} ${cur()}</strong> на процентах.`;
+    }
+
+    onSafe('btn-cs-const-recalc', 'click', runConstPaymentSimulator);
+    onSafe('cs-const-payment', 'input', runConstPaymentSimulator);
+    onSafe('cs-const-rate-override', 'input', runConstPaymentSimulator);
+
     function getScheduleHolderObj() {
       if (!activeCreditScheduleTarget) return null;
       const month = getActiveMonth();
@@ -3330,6 +3429,7 @@
       document.getElementById('cs-gen-start-date').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${dueDay}`;
 
       renderCreditScheduleTable();
+      switchCreditScheduleTab('schedule');
       modalCreditSchedule.classList.remove('hidden');
       modalCreditSchedule.classList.add('flex');
     }
@@ -4072,10 +4172,11 @@
         let subItemsHtml = '';
         if (folder.expanded) {
           const colorSwatches = FOLDER_COLORS.map(c =>
-            `<button type="button" data-f-color-idx="${fIdx}" data-f-color="${c}" class="w-4 h-4 rounded-full border ${folder.color === c ? 'border-white scale-110' : 'border-transparent opacity-80'}" style="background:${c}"></button>`
+            `<button type="button" data-f-color-idx="${fIdx}" data-f-color="${c}" class="w-5 h-5 rounded-full border-2 transition ${folder.color === c ? 'border-white scale-110 shadow' : 'border-transparent opacity-85 hover:opacity-100'}" style="background:${c}"></button>`
           ).join('');
-          const customColorPickerHtml = `<label title="Выбрать свой цвет" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 cursor-pointer text-[10px] font-semibold text-slate-400 hover:text-emerald-500"><input type="color" data-f-color-picker="${fIdx}" value="${folder.color || '#6366f1'}" class="w-4 h-4 p-0 border-0 bg-transparent cursor-pointer" /><span>Свой</span></label>`;
+          const customHexHtml = `<div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px]"><span class="w-3 h-3 rounded-full shrink-0" style="background:${folder.color || '#6366f1'}"></span><input type="text" maxlength="7" data-f-hex-input="${fIdx}" value="${folder.color || '#6366f1'}" placeholder="#6366f1" class="w-14 bg-transparent font-mono font-bold text-slate-600 dark:text-slate-300 focus:outline-none uppercase" /></div>`;
 
+          folder.collapsedGroups = folder.collapsedGroups || {};
           const groupsMap = {};
           (folder.subItems || []).forEach((sub, sIdx) => {
             const gName = (sub.group || '').trim() || 'Общее';
@@ -4085,7 +4186,8 @@
 
           const groupEntries = Object.entries(groupsMap).map(([gName, list]) => {
             const gSum = list.reduce((s, x) => s + Number(x.sub.amount || 0), 0);
-            const rowsHtml = list.map(({ sub, sIdx }) => {
+            const isGroupCollapsed = Boolean(folder.collapsedGroups[gName]);
+            const rowsHtml = isGroupCollapsed ? '' : list.map(({ sub, sIdx }) => {
               const sSched = Array.isArray(sub.paymentSchedule) ? sub.paymentSchedule : [];
               const sPaid = sSched.filter(r => r.paid).length;
               const sRemPrin = sSched.filter(r => !r.paid).reduce((s, r) => s + Number(r.principal || r.amount || 0), 0);
@@ -4120,10 +4222,10 @@
 
             return `
               <div class="space-y-1.5">
-                <div class="flex items-center justify-between px-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  <span>▸ ${gName}</span>
+                <button type="button" data-toggle-group-f="${fIdx}" data-toggle-group-name="${encodeURIComponent(gName)}" class="w-full flex items-center justify-between px-2 py-1 rounded-lg hover:bg-slate-200/50 dark:hover:bg-slate-800/60 text-[10px] font-bold uppercase tracking-wider text-slate-400 transition">
+                  <span>${isGroupCollapsed ? '▸' : '▾'} ${gName} <span class="font-normal opacity-75">(${list.length})</span></span>
                   <span class="sensitive-val">${formatMoney(gSum)} ${cur()}</span>
-                </div>
+                </button>
                 ${rowsHtml}
               </div>
             `;
@@ -4132,8 +4234,8 @@
           subItemsHtml = `
             <div class="px-3.5 pb-3.5 pt-2 border-t border-slate-200/60 dark:border-slate-800 space-y-3">
               <div class="flex items-center justify-between gap-2 flex-wrap">
-                <span class="text-[11px] font-semibold text-slate-400">Цвет папки (можно выбрать свой):</span>
-                <div class="flex items-center gap-1 flex-wrap">${colorSwatches}${customColorPickerHtml}</div>
+                <span class="text-[11px] font-semibold text-slate-400">Цвет папки (палитра или HEX):</span>
+                <div class="flex items-center gap-1.5 flex-wrap">${colorSwatches}${customHexHtml}</div>
               </div>
               <div class="space-y-2">${groupEntries}</div>
               <form data-add-sub-form="${fIdx}" class="grid grid-cols-12 gap-1.5 pt-1">
@@ -4297,50 +4399,14 @@
         return;
       }
 
-      const delBtn = e.target.closest('[data-del-folder]');
-      if (delBtn) {
-        month.folders.splice(Number(delBtn.getAttribute('data-del-folder')), 1);
-        saveState();
-        renderAll();
-        return;
-      }
-
-      const mBtn = e.target.closest('[data-folder-toggle-mand]');
-      if (mBtn) {
-        const f = month.folders[Number(mBtn.getAttribute('data-folder-toggle-mand'))];
-        f.mandatory = !f.mandatory;
-        saveState();
-        renderAll();
-        return;
-      }
-
-      const dBtn = e.target.closest('[data-folder-toggle-done]');
-      if (dBtn) {
-        const f = month.folders[Number(dBtn.getAttribute('data-folder-toggle-done'))];
-        f.completed = !f.completed;
-        f.planned = !f.completed;
-        if (Array.isArray(f.subItems)) {
-          f.subItems.forEach(s => { s.completed = f.completed; s.planned = !f.completed; });
-        }
-        saveState();
-        renderAll();
-        return;
-      }
-
-      const cBtn = e.target.closest('[data-folder-toggle-carry]');
-      if (cBtn) {
-        const f = month.folders[Number(cBtn.getAttribute('data-folder-toggle-carry'))];
-        f.carryForward = !f.carryForward;
-        saveState();
-        renderAll();
-        return;
-      }
-
-      const upBtn = e.target.closest('[data-move-folder-up]');
-      if (upBtn) {
-        const i = Number(upBtn.getAttribute('data-move-folder-up'));
-        if (i > 0) {
-          [month.folders[i - 1], month.folders[i]] = [month.folders[i], month.folders[i - 1]];
+      const grpToggleBtn = e.target.closest('[data-toggle-group-f]');
+      if (grpToggleBtn) {
+        const fIdx = Number(grpToggleBtn.getAttribute('data-toggle-group-f'));
+        const gName = decodeURIComponent(grpToggleBtn.getAttribute('data-toggle-group-name'));
+        const f = month.folders[fIdx];
+        if (f) {
+          f.collapsedGroups = f.collapsedGroups || {};
+          f.collapsedGroups[gName] = !f.collapsedGroups[gName];
           saveState();
           renderAll();
         }
@@ -4418,11 +4484,14 @@
       if (e.target.hasAttribute('data-rename-folder')) {
         month.folders[Number(e.target.getAttribute('data-rename-folder'))].label = e.target.value;
         saveState();
-      } else if (e.target.hasAttribute('data-f-color-picker')) {
-        const fIdx = Number(e.target.getAttribute('data-f-color-picker'));
-        month.folders[fIdx].color = e.target.value;
-        saveState();
-        renderAll();
+      } else if (e.target.hasAttribute('data-f-hex-input')) {
+        const fIdx = Number(e.target.getAttribute('data-f-hex-input'));
+        const val = e.target.value.trim();
+        if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+          month.folders[fIdx].color = val.toLowerCase();
+          saveState();
+          renderAll();
+        }
       } else if (e.target.hasAttribute('data-folder-amount')) {
         month.folders[Number(e.target.getAttribute('data-folder-amount'))].amount = parseFloat(e.target.value) || 0;
         saveState();
@@ -5206,11 +5275,15 @@
     const modalMonth = document.getElementById('modal-month');
     onSafe('btn-add-month', 'click', () => {
       monthModalMode = 'add';
-      const last = state.months[state.months.length - 1];
-      const nextY = last.anchorMonth === 11 ? last.anchorYear + 1 : last.anchorYear;
-      const nextM = (last.anchorMonth + 1) % 12;
+      const last = state.months[state.months.length - 1] || getActiveMonth();
+      const baseYear = typeof last.anchorYear === 'number' ? last.anchorYear : new Date().getFullYear();
+      const baseMonth = typeof last.anchorMonth === 'number' ? last.anchorMonth : new Date().getMonth();
+      const nextY = baseMonth === 11 ? baseYear + 1 : baseYear;
+      const nextM = (baseMonth + 1) % 12;
+      const nextEndM = (nextM + 1) % 12;
+      const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
       document.getElementById('modal-month-title').textContent = 'Новый расчётный период';
-      document.getElementById('input-month-name').value = '';
+      document.getElementById('input-month-name').value = `${monthNames[nextM]}–${monthNames[nextEndM]}`;
       document.getElementById('input-modal-anchor-ym').value = `${nextY}-${String(nextM + 1).padStart(2, '0')}`;
       document.getElementById('input-modal-start-day').value = last.periodStartDay || 15;
       document.getElementById('input-modal-end-day').value = last.periodEndDay || 15;

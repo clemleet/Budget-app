@@ -1483,7 +1483,9 @@
       '#6366f1', '#ec4899', '#f59e0b', '#0ea5e9',
       '#8b5cf6', '#f97316', '#3b82f6', '#f43f5e',
       '#a855f7', '#eab308', '#06b6d4', '#e11d48',
-      '#4f46e5', '#d946ef', '#fb7185', '#38bdf8'
+      '#4f46e5', '#d946ef', '#fb7185', '#38bdf8',
+      '#c084fc', '#fb923c', '#818cf8', '#f472b6',
+      '#22d3ee', '#facc15', '#a78bfa', '#fbbf24'
     ];
 
     function getNextUniqueFolderColor(folders, preferredColor = null) {
@@ -2246,22 +2248,116 @@
 
     function renderMonthTabs() {
       const container = document.getElementById('month-tabs-container');
+      if (!container) return;
       container.innerHTML = '';
+
       state.months.forEach((m, idx) => {
         if (typeof m.anchorYear !== 'number') m.anchorYear = new Date().getFullYear();
         if (typeof m.anchorMonth !== 'number') m.anchorMonth = (new Date().getMonth() + idx) % 12;
         if (typeof m.periodStartDay !== 'number') m.periodStartDay = 15;
         if (typeof m.periodEndDay !== 'number') m.periodEndDay = 15;
         if (!Array.isArray(m.folders)) m.folders = [];
-        // Если у обедов остался старый розово-красный цвет #f43f5e (похожий на долги) — меняем на циановый
         m.folders.forEach(f => {
           if (f.isLunchPot && (!f.color || f.color.toLowerCase() === '#f43f5e')) {
             f.color = '#06b6d4';
           }
         });
         ensureUniqueFolderColors(m.folders);
+
+        const isActive = m.id === state.activeMonthId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = isActive
+          ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-600 text-white shadow-sm shrink-0 transition'
+          : 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0 transition';
+        btn.textContent = m.name || `Период ${idx + 1}`;
+        btn.addEventListener('click', () => {
+          state.activeMonthId = m.id;
+          saveState();
+          renderAll();
+        });
+        container.appendChild(btn);
+      });
+
+      const subEl = document.getElementById('month-subtitle');
+      const idxBadge = document.getElementById('month-index-badge');
+      const activeIdx = getActiveMonthIndex();
+      const activeMonth = getActiveMonth();
+      if (subEl) subEl.textContent = activeMonth.subtitle || '';
+      if (idxBadge) idxBadge.textContent = `${activeIdx + 1} / ${state.months.length}`;
+    }
+
+    function addExpenseSubItemToMonth(title, amount, group = '', folderId = null, isPaid = true) {
+      const month = getActiveMonth();
+      let folder = folderId ? month.folders.find(f => f.id === folderId) : null;
+      if (!folder) {
+        folder = month.folders.find(f => !f.isLunchPot && f.folderType !== 'credit');
+      }
+      if (!folder) {
+        folder = {
+          id: 'fld_' + Date.now(),
+          label: 'Разные расходы',
+          folderType: 'standard',
+          amount: 0,
+          color: getNextUniqueFolderColor(month.folders),
+          enabled: true,
+          mandatory: false,
+          completed: false,
+          planned: true,
+          carryForward: true,
+          expanded: true,
+          subItems: []
+        };
+        month.folders.push(folder);
+      }
+      folder.subItems = folder.subItems || [];
+      folder.subItems.push({
+        id: 'sub_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        label: title,
+        group: group || '',
+        amount: Number(amount) || 0,
+        enabled: true,
+        mandatory: Boolean(folder.mandatory),
+        completed: Boolean(isPaid),
+        planned: !isPaid,
+        paymentSchedule: []
+      });
+      folder.expanded = true;
+    }
+
+    function renderQuickExpenseTags() {
+      const bar = document.getElementById('quick-expense-tags-bar');
+      if (!bar) return;
+      bar.innerHTML = '';
+      (state.quickExpenseTags || []).forEach((tag, idx) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'inline-flex items-center rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 overflow-hidden text-[11px]';
+        wrap.innerHTML = `
+          <button type="button" data-qtag-use="${idx}" class="px-2 py-1 font-semibold hover:bg-emerald-500/10 hover:text-emerald-500 transition">${tag.label} <strong class="text-emerald-500">${formatMoney(tag.amount)}</strong></button>
+          <button type="button" data-qtag-del="${idx}" class="px-1.5 py-1 text-slate-400 hover:text-rose-500 border-l border-slate-200 dark:border-slate-700">×</button>
+        `;
+        bar.appendChild(wrap);
       });
     }
+
+    onSafe('quick-expense-tags-bar', 'click', (e) => {
+      const useBtn = e.target.closest('[data-qtag-use]');
+      if (useBtn) {
+        const tag = state.quickExpenseTags[Number(useBtn.getAttribute('data-qtag-use'))];
+        if (!tag) return;
+        addExpenseSubItemToMonth(tag.label, tag.amount, tag.group || 'Быстрые траты', null, true);
+        saveState();
+        renderAll();
+        showToast(`⚡ Записано: ${tag.label} (${formatMoney(tag.amount)} ${cur()})`);
+        return;
+      }
+      const delBtn = e.target.closest('[data-qtag-del]');
+      if (delBtn) {
+        state.quickExpenseTags.splice(Number(delBtn.getAttribute('data-qtag-del')), 1);
+        saveState();
+        renderQuickExpenseTags();
+      }
+    });
 
     function renderAll() {
       applyThemeAndLang();
@@ -3035,95 +3131,24 @@
           });
         }
       } else {
-        addExpenseSubItemToMonth(lastAnalyzerResult.name, lastAnalyzerResult.monthlyImpact, 'Запланированные покупки', null, false);
-      }
-      saveState();
-      renderAll();
-      showToast(`«${lastAnalyzerResult.name}» добавлено в бюджет`);
-    });
-
-    onSafe('btn-pa-reject-save', 'click', () => {
-      if (!lastAnalyzerResult) return;
-      const month = getActiveMonth();
-      addSavingsRecord(month, `Отказ от покупки: ${lastAnalyzerResult.name}`, lastAnalyzerResult.monthlyImpact);
-      saveState();
-      renderAll();
-      showToast(`Отказ зафиксирован! +${formatMoney(lastAnalyzerResult.monthlyImpact)} ${cur()} в «Сэкономлено»`);
-    });
-
-    function addExpenseSubItemToMonth(title, amount, groupName = '', targetFolderId = null, isCompleted = true) {
-      const month = getActiveMonth();
-      let targetFolder = targetFolderId
-        ? month.folders.find(f => f.id === targetFolderId)
-        : month.folders.find(f => f.folderType === 'standard' && !f.isLunchPot);
-      if (!targetFolder) {
-        targetFolder = {
+        month.folders.push({
           id: 'fld_' + Date.now(),
-          label: 'Покупки и разное',
+          label: lastAnalyzerResult.name,
           folderType: 'standard',
-          amount: 0,
+          amount: lastAnalyzerResult.monthlyImpact,
           color: getNextUniqueFolderColor(month.folders),
           enabled: true,
-          mandatory: false,
+          mandatory: lastAnalyzerResult.mandatory,
           completed: false,
           planned: true,
-          carryForward: true,
-          expanded: true,
+          carryForward: false,
+          expanded: false,
           subItems: []
-        };
-        month.folders.push(targetFolder);
+        });
       }
-      targetFolder.expanded = true;
-      targetFolder.subItems = targetFolder.subItems || [];
-      targetFolder.subItems.push({
-        id: 'sub_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-        label: title,
-        group: groupName || 'Текущие траты',
-        amount: Number(amount),
-        mandatory: false,
-        completed: Boolean(isCompleted),
-        planned: !isCompleted
-      });
-    }
-
-    function renderQuickExpenseTags() {
-      const bar = document.getElementById('quick-expense-tags-bar');
-      if (!bar) return;
-      bar.innerHTML = '';
-      state.quickExpenseTags.forEach((tag, idx) => {
-        const chip = document.createElement('div');
-        chip.className = 'inline-flex items-center rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold overflow-hidden shadow-xs';
-        chip.innerHTML = `
-          <button type="button" data-use-qtag="${idx}" class="px-2 py-1 hover:bg-emerald-500/10 hover:text-emerald-500 transition flex items-center gap-1">
-            <span>${tag.label}</span>
-            <strong class="text-emerald-500 sensitive-val">${formatMoney(tag.amount)}</strong>
-          </button>
-          <button type="button" data-del-qtag="${idx}" title="Удалить шаблон" class="px-1.5 py-1 text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 border-l border-slate-200/70 dark:border-slate-800 font-bold">×</button>
-        `;
-        bar.appendChild(chip);
-      });
-    }
-
-    onSafe('quick-expense-tags-bar', 'click', (e) => {
-      const delBtn = e.target.closest('[data-del-qtag]');
-      if (delBtn) {
-        const idx = Number(delBtn.getAttribute('data-del-qtag'));
-        state.quickExpenseTags.splice(idx, 1);
-        saveState();
-        renderQuickExpenseTags();
-        showToast('Шаблон удалён', 'info');
-        return;
-      }
-      const useBtn = e.target.closest('[data-use-qtag]');
-      if (useBtn) {
-        const idx = Number(useBtn.getAttribute('data-use-qtag'));
-        const tag = state.quickExpenseTags[idx];
-        if (!tag) return;
-        addExpenseSubItemToMonth(tag.label, tag.amount, tag.group || 'Быстрые траты', null, true);
-        saveState();
-        renderAll();
-        showToast(`Записано: ${tag.label} (${formatMoney(tag.amount)} ${cur()})`);
-      }
+      saveState();
+      renderAll();
+      showToast(`Добавлено в бюджет: ${lastAnalyzerResult.name}`);
     });
 
     onSafe('btn-add-quick-tag', 'click', () => {
@@ -4035,7 +4060,7 @@
         }
 
         let subMetaHtml = '';
-        if (isSub) {
+        if (isSub && !hasSubs) {
           subMetaHtml = `
             <div class="px-3.5 pb-2.5 flex items-center gap-2 text-[11px] border-t border-purple-500/15 pt-2">
               <span class="text-slate-400">Списание подписки каждый месяц, число:</span>
@@ -4049,6 +4074,7 @@
           const colorSwatches = FOLDER_COLORS.map(c =>
             `<button type="button" data-f-color-idx="${fIdx}" data-f-color="${c}" class="w-4 h-4 rounded-full border ${folder.color === c ? 'border-white scale-110' : 'border-transparent opacity-80'}" style="background:${c}"></button>`
           ).join('');
+          const customColorPickerHtml = `<label title="Выбрать свой цвет" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 cursor-pointer text-[10px] font-semibold text-slate-400 hover:text-emerald-500"><input type="color" data-f-color-picker="${fIdx}" value="${folder.color || '#6366f1'}" class="w-4 h-4 p-0 border-0 bg-transparent cursor-pointer" /><span>Свой</span></label>`;
 
           const groupsMap = {};
           (folder.subItems || []).forEach((sub, sIdx) => {
@@ -4063,12 +4089,16 @@
               const sSched = Array.isArray(sub.paymentSchedule) ? sub.paymentSchedule : [];
               const sPaid = sSched.filter(r => r.paid).length;
               const sRemPrin = sSched.filter(r => !r.paid).reduce((s, r) => s + Number(r.principal || r.amount || 0), 0);
+              const sBillingDay = Number(sub.billingDay || sm.billingDay || 15);
               return `
                 <div draggable="true" data-sub-row-f="${fIdx}" data-sub-row-s="${sIdx}" class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 space-y-1.5 transition">
                   <div class="flex flex-wrap sm:flex-nowrap items-center gap-1.5">
                     <span title="Перетащить подпункт" class="px-1 cursor-grab active:cursor-grabbing text-slate-400 hover:text-emerald-500 select-none font-bold">⋮⋮</span>
                     <input type="text" data-sub-label-f="${fIdx}" data-sub-label-s="${sIdx}" value="${sub.label}" class="flex-1 min-w-[120px] px-2 py-1 rounded-lg text-xs font-medium bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 focus:outline-none" />
-                    <input type="text" data-sub-group-f="${fIdx}" data-sub-group-s="${sIdx}" value="${sub.group || ''}" placeholder="Подгруппа" class="w-24 px-2 py-1 rounded-lg text-[11px] bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 text-slate-400 focus:outline-none" />
+                    ${isSub
+                      ? `<label title="Число списания" class="flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-purple-500/10 border border-purple-500/25 text-[10px] text-purple-400 font-bold shrink-0"><span>число:</span><input type="number" min="1" max="31" data-sub-item-day-f="${fIdx}" data-sub-item-day-s="${sIdx}" value="${sBillingDay}" class="w-9 text-center bg-transparent focus:outline-none font-extrabold text-purple-400" /></label>`
+                      : `<input type="text" data-sub-group-f="${fIdx}" data-sub-group-s="${sIdx}" value="${sub.group || ''}" placeholder="Подгруппа" class="w-24 px-2 py-1 rounded-lg text-[11px] bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 text-slate-400 focus:outline-none" />`
+                    }
                     <input type="number" step="0.01" data-sub-amt-f="${fIdx}" data-sub-amt-s="${sIdx}" value="${Number(sub.amount || 0).toFixed(2)}" class="w-20 text-right px-2 py-1 rounded-lg text-xs font-bold bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 focus:outline-none sensitive-val" />
                     <button type="button" data-del-sub-f="${fIdx}" data-del-sub-s="${sIdx}" class="px-1.5 py-1 text-slate-400 hover:text-rose-500 font-bold">×</button>
                   </div>
@@ -4102,13 +4132,16 @@
           subItemsHtml = `
             <div class="px-3.5 pb-3.5 pt-2 border-t border-slate-200/60 dark:border-slate-800 space-y-3">
               <div class="flex items-center justify-between gap-2 flex-wrap">
-                <span class="text-[11px] font-semibold text-slate-400">Цвет папки (уникальный):</span>
-                <div class="flex items-center gap-1 flex-wrap">${colorSwatches}</div>
+                <span class="text-[11px] font-semibold text-slate-400">Цвет папки (можно выбрать свой):</span>
+                <div class="flex items-center gap-1 flex-wrap">${colorSwatches}${customColorPickerHtml}</div>
               </div>
               <div class="space-y-2">${groupEntries}</div>
               <form data-add-sub-form="${fIdx}" class="grid grid-cols-12 gap-1.5 pt-1">
-                <input type="text" name="subLabel" placeholder="Название расхода / кредита" class="col-span-5 px-2.5 py-1.5 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none" required />
-                <input type="text" name="subGroup" placeholder="Подгруппа" class="col-span-3 px-2 py-1.5 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none" />
+                <input type="text" name="subLabel" placeholder="${isSub ? 'Название подписки' : 'Название расхода / кредита'}" class="col-span-5 px-2.5 py-1.5 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none" required />
+                ${isSub
+                  ? `<input type="number" min="1" max="31" name="subBillingDay" placeholder="Число (1–31)" class="col-span-3 px-2 py-1.5 rounded-xl text-xs bg-white dark:bg-slate-900 border border-purple-500/30 text-purple-400 font-bold focus:outline-none" />`
+                  : `<input type="text" name="subGroup" placeholder="Подгруппа" class="col-span-3 px-2 py-1.5 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none" />`
+                }
                 <input type="number" step="0.01" min="0" name="subAmt" placeholder="Сумма" class="col-span-2 px-2 py-1.5 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none" required />
                 <button type="submit" class="col-span-2 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white">+</button>
               </form>
@@ -4385,6 +4418,11 @@
       if (e.target.hasAttribute('data-rename-folder')) {
         month.folders[Number(e.target.getAttribute('data-rename-folder'))].label = e.target.value;
         saveState();
+      } else if (e.target.hasAttribute('data-f-color-picker')) {
+        const fIdx = Number(e.target.getAttribute('data-f-color-picker'));
+        month.folders[fIdx].color = e.target.value;
+        saveState();
+        renderAll();
       } else if (e.target.hasAttribute('data-folder-amount')) {
         month.folders[Number(e.target.getAttribute('data-folder-amount'))].amount = parseFloat(e.target.value) || 0;
         saveState();
@@ -4398,6 +4436,12 @@
         const f = month.folders[Number(e.target.getAttribute('data-sub-day'))];
         f.subMeta = f.subMeta || {};
         f.subMeta.billingDay = Math.max(1, Math.min(31, parseInt(e.target.value, 10) || 15));
+        saveState();
+        renderUpcomingPayments(month);
+      } else if (e.target.hasAttribute('data-sub-item-day-f')) {
+        const fIdx = Number(e.target.getAttribute('data-sub-item-day-f'));
+        const sIdx = Number(e.target.getAttribute('data-sub-item-day-s'));
+        month.folders[fIdx].subItems[sIdx].billingDay = Math.max(1, Math.min(31, parseInt(e.target.value, 10) || 15));
         saveState();
         renderUpcomingPayments(month);
       } else if (e.target.hasAttribute('data-sub-label-f')) {
@@ -4424,7 +4468,10 @@
       e.preventDefault();
       const fIdx = Number(form.getAttribute('data-add-sub-form'));
       const label = form.elements.subLabel.value.trim();
-      const group = form.elements.subGroup.value.trim();
+      const group = form.elements.subGroup ? form.elements.subGroup.value.trim() : '';
+      const billingDay = form.elements.subBillingDay
+        ? Math.max(1, Math.min(31, parseInt(form.elements.subBillingDay.value, 10) || 15))
+        : undefined;
       const amt = parseFloat(form.elements.subAmt.value) || 0;
       if (!label) return;
       const month = getActiveMonth();
@@ -4435,6 +4482,8 @@
         label,
         group,
         amount: amt,
+        billingDay,
+        enabled: true,
         mandatory: folder.mandatory,
         completed: false,
         planned: true,
@@ -4490,22 +4539,22 @@
       const month = getActiveMonth();
       month.folders.push({
         id: 'subf_' + Date.now(),
-        label: 'Новая подписка',
+        label: 'Подписки',
         folderType: 'subscription',
-        amount: 15,
+        amount: 0,
         color: getNextUniqueFolderColor(month.folders, '#a855f7'),
         enabled: true,
         mandatory: false,
         completed: false,
         planned: true,
         carryForward: true,
-        expanded: false,
-        subMeta: { billingDay: 20, period: 'monthly' },
+        expanded: true,
+        subMeta: { billingDay: 15, period: 'monthly' },
         subItems: []
       });
       saveState();
       renderAll();
-      showToast('Добавлена подписка');
+      showToast('Добавлена папка «Подписки» — добавляйте в неё отдельные подписки с датой списания');
     });
 
     // === ИИ-КОТЁЛ НА ОБЕДЫ ===
@@ -4880,8 +4929,16 @@
           const day = Number(f.creditMeta?.dueDay || 15);
           events.push({ title: `Кредит: ${f.label}`, amount: getFolderTotal(f), day, done: f.completed, color: '#f59e0b' });
         } else if (f.folderType === 'subscription') {
-          const day = Number(f.subMeta?.billingDay || 15);
-          events.push({ title: `Подписка: ${f.label}`, amount: getFolderTotal(f), day, done: f.completed, color: '#a855f7' });
+          if (Array.isArray(f.subItems) && f.subItems.length > 0) {
+            f.subItems.forEach(s => {
+              if (s.enabled === false) return;
+              const day = Number(s.billingDay || f.subMeta?.billingDay || 15);
+              events.push({ title: `Подписка: ${s.label}`, amount: Number(s.amount || 0), day, done: s.completed, color: f.color || '#a855f7' });
+            });
+          } else {
+            const day = Number(f.subMeta?.billingDay || 15);
+            events.push({ title: `Подписка: ${f.label}`, amount: getFolderTotal(f), day, done: f.completed, color: f.color || '#a855f7' });
+          }
         }
       });
 
